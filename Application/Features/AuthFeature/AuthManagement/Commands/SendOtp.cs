@@ -31,7 +31,7 @@ internal class SendOtpHandler(IUnitOfWork uow, ISmsService smsService) : IBaseHa
         user.OtpCode = otp;
         user.TryCount = 0;
 
-        await smsService.SendOtp(request.PhoneNumber, otp);
+        // await smsService.SendOtp(request.PhoneNumber, otp);
         var res = await uow.SaveChangesAsync(cancellationToken);
 
         return res ? ApiResult.Success(otp) : ApiResult.Fail();

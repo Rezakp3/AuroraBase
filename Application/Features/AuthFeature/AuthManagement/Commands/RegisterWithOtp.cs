@@ -61,7 +61,7 @@ internal class RegisterWithOtpHandler(
             // 4. انتساب نقش پیش‌فرض
             await uow.UserRoles.AssignRoleToUserAsync(newUser.Id, userRoleId, cancellationToken);
 
-            await smsService.SendOtp(request.PhoneNumber, otp.ToString());
+            //await smsService.SendOtp(request.PhoneNumber, otp.ToString());
 
             // 6. پایان تراکنش
             await uow.CommitTransactionAsync(cancellationToken);
