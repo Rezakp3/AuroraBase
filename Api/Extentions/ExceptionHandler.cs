@@ -1,7 +1,7 @@
 ﻿using Application.Common.Models;
 using Microsoft.AspNetCore.Diagnostics;
-using Newtonsoft.Json;
 using System.Net;
+using System.Text.Json;
 
 namespace Api.Extentions;
 
@@ -19,7 +19,7 @@ public class ExceptionHandler(ILogger<ExceptionHandler> logger) : IExceptionHand
         httpContext.Response.ContentType = "application/json";
         httpContext.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
 
-        await httpContext.Response.WriteAsync(JsonConvert.SerializeObject(problemDetails), cancellationToken);
+        await httpContext.Response.WriteAsync(JsonSerializer.Serialize(problemDetails), cancellationToken);
 
         return true;
     }

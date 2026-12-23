@@ -33,5 +33,11 @@ public class AuditableEntityInterceptor : SaveChangesInterceptor
             if (entry.State == EntityState.Added)
                 entry.Entity.CreatedDate = DateTime.UtcNow;
         }
+
+        foreach (var entry in context.ChangeTracker.Entries<IUpdateDate>())
+        {
+            if (entry.State is EntityState.Added or EntityState.Modified)
+                entry.Entity.LastUpdateDate = DateTime.UtcNow;
+        }
     }
 }

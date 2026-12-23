@@ -1,5 +1,7 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel;
 using Utils.CustomAttributes;
 
@@ -11,18 +13,18 @@ public class DeleteUserClaimCommand : IBaseRequest
     public int Id { get; set; }
 }
 
-internal class DeleteUserClaimHandler(IUnitOfWork uow) : IBaseHandler<DeleteUserClaimCommand>
+internal class DeleteUserClaimHandler(IApplicationDbContext context) : IBaseHandler<DeleteUserClaimCommand>
 {
     public async Task<ApiResult> Handle(DeleteUserClaimCommand request, CancellationToken cancellationToken)
     {
-        var claim = await uow.Users.GetClaimById(request.Id, cancellationToken);
+        var claim = await context.UserClaims.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
 
         if (claim is null)
             return ApiResult.NotFound("کلیم");
 
-        uow.Users.DeleteClaim(claim);
-        var res = await uow.SaveChangesAsync(cancellationToken);
+        context.UserClaims.Remove(claim);
+        var res = await context.SaveChangesAsync(cancellationToken);
 
-        return res.ToApiResult();
+        return (res > 0).ToApiResult();
     }
 }

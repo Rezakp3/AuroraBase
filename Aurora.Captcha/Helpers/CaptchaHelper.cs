@@ -12,7 +12,7 @@ namespace Aurora.Captcha.Helpers;
 /// </summary>
 public static class CaptchaHelper
 {
-    private static readonly Random Random = new();
+    private static readonly Random Random = Random.Shared;
 
     // کاراکترهای مجاز در کپچا (بدون کاراکترهای مشابه مثل O و 0، I و l)
     private static readonly char[] Characters = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789".ToCharArray();

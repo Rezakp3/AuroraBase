@@ -1,5 +1,7 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -14,19 +16,19 @@ public class DeleteServiceCommand : IBaseRequest
     public int Id { get; set; }
 }
 
-internal class DeleteServiceHandler(IUnitOfWork uow) : IBaseHandler<DeleteServiceCommand>
+internal class DeleteServiceHandler(IApplicationDbContext context) : IBaseHandler<DeleteServiceCommand>
 {
     public async Task<ApiResult> Handle(DeleteServiceCommand request, CancellationToken cancellationToken)
     {
-        var service = await uow.Services.GetByIdAsync(request.Id, cancellationToken);
+        var service = await context.Services.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
 
         if (service is null)
             return ApiResult.NotFound("سرویس");
 
-        uow.Services.Delete(service);
+        context.Services.Remove(service);
 
-        var res = await uow.SaveChangesAsync(cancellationToken);
+        var res = await context.SaveChangesAsync(cancellationToken);
 
-        return res.ToApiResult();
+        return (res > 0).ToApiResult();
     }
 }

@@ -1,5 +1,7 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -14,19 +16,19 @@ public class DeleteRoleCommand : IBaseRequest
     public int Id { get; set; }
 }
 
-internal class DeleteRoleHandler(IUnitOfWork uow) : IBaseHandler<DeleteRoleCommand>
+internal class DeleteRoleHandler(IApplicationDbContext context) : IBaseHandler<DeleteRoleCommand>
 {
     public async Task<ApiResult> Handle(DeleteRoleCommand request, CancellationToken cancellationToken)
     {
-        var role = await uow.Roles.GetByIdAsync(request.Id, cancellationToken);
+        var role = await context.Roles.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
 
         if (role is null)
             return ApiResult.NotFound("نقش");
 
-        uow.Roles.Delete(role);
+        context.Roles.Remove(role);
 
-        var res = await uow.SaveChangesAsync(cancellationToken);
+        var res = await context.SaveChangesAsync(cancellationToken);
 
-        return res.ToApiResult();
+        return (res > 0).ToApiResult();
     }
 }

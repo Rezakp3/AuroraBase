@@ -1,8 +1,9 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Interfaces.Services;
 using Application.Common.Models;
 using Application.Features.AuthFeature.AuthManagement.Models;
-using Application.Services;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -20,11 +21,11 @@ public class LoginWithOtpCommand : IBaseRequest<TokenVm>
     public string PhoneNumber { get; set; }
 }
 
-internal class LoginWithOtpHandler(IUnitOfWork uow, IAuthService authService) : IBaseHandler<LoginWithOtpCommand, TokenVm>
+internal class LoginWithOtpHandler(IApplicationDbContext context, IAuthService authService) : IBaseHandler<LoginWithOtpCommand, TokenVm>
 {
     public async Task<ApiResult<TokenVm>> Handle(LoginWithOtpCommand request, CancellationToken cancellationToken)
     {
-        var user = await uow.Users.GetByPhoneNumberOrUsernameAsync(request.PhoneNumber, cancellationToken);
+        var user = await context.Users.FirstOrDefaultAsync(x => x.PhoneNumber == request.PhoneNumber || x.UserName == request.PhoneNumber, cancellationToken);
 
         if (user == null)
             return ApiResult<TokenVm>.NotFound("کاربر");
@@ -38,19 +39,17 @@ internal class LoginWithOtpHandler(IUnitOfWork uow, IAuthService authService) : 
         if (user.OtpCode != request.Otp)
         {
             user.TryCount += 1;
-            uow.Users.Update(user);
-            uow.SaveChanges();
+            await context.SaveChangesAsync(cancellationToken);
             return ApiResult<TokenVm>.Fail("کد تایید اشتباه است");
         }
 
         user.TryCount = 0;
         user.OtpCode = null;
         user.OtpExpireDate = null;
-        uow.Users.Update(user);
 
         // 5. تولید توکن‌ها و نشست (استفاده از سرویس مشترک)
         var tokenResult = await authService.GenerateAuthTokensAndSessionAsync(user, cancellationToken);
-        await uow.SaveChangesAsync(cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
 
         return ApiResult<TokenVm>.Success(tokenResult);
     }

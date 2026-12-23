@@ -1,11 +1,12 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
 using Application.Features.AuthFeature.AuthManagement.Models;
 using Aurora.Jwt.Helpers;
 using Aurora.Jwt.Models;
-using Aurora.Jwt.Services.Jwt;
 using Aurora.Jwt.Services.Token;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 using Utils.CustomAttributes;
 
 namespace Application.Features.AuthFeature.AuthManagement.Commands;
@@ -20,7 +21,7 @@ public class LogoutCommand : IBaseRequest
 }
 
 internal class LogoutCommandHandler(
-    IUnitOfWork uow,
+    IApplicationDbContext context,
     ITokenManager tokenManager,
     IHttpContextAccessor accessor)
     : IBaseHandler<LogoutCommand>
@@ -48,14 +49,14 @@ internal class LogoutCommandHandler(
         }
 
         // 3. پیدا کردن و ابطال نشست (Session)
-        var session = await uow.Sessions.GetByTokenAsync(request.RefreshToken, cancellationToken);
+        var session = await context.Sessions.FirstOrDefaultAsync(rt => rt.RefreshToken == request.RefreshToken, cancellationToken);
 
         // اگر نشست پیدا نشد، ممکن است قبلاً منقضی یا باطل شده باشد. عملیات موفق است.
         if (session == null)
             return ApiResult.Success();
 
-        uow.Sessions.Delete(session);
-        await uow.SaveChangesAsync(cancellationToken);
+        context.Sessions.Remove(session);
+        await context.SaveChangesAsync(cancellationToken);
 
         return ApiResult.Success();
     }

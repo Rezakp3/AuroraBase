@@ -16,6 +16,14 @@ internal static class SerilogAuroraExtensions
 
         foreach (var prop in properties)
         {
+            if (prop.Name.Contains("Password", StringComparison.OrdinalIgnoreCase) ||
+                prop.Name.Contains("Token", StringComparison.OrdinalIgnoreCase) ||
+                prop.Name.Contains("Otp", StringComparison.OrdinalIgnoreCase) ||
+                prop.Name.Contains("Secret", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             var value = prop.GetValue(model);
 
             // Push کردن Property به LogContext به صورت ساختاریافته (Destructure)

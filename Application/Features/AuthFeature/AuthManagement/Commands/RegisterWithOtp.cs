@@ -1,8 +1,11 @@
-﻿using Application.Common.Interfaces.ExternalServices;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.ExternalServices;
 using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
 using Core.Entities.Auth;
+using Core.Entities.Auth.Relation;
 using Core.Enums;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel;
 using System.Security.Cryptography;
 using Utils.CustomAttributes;
@@ -22,18 +25,18 @@ public class RegisterWithOtpCommand : IBaseRequest
 }
 
 internal class RegisterWithOtpHandler(
-    IUnitOfWork uow,
+    IApplicationDbContext context,
     ISmsService smsService) : IBaseHandler<RegisterWithOtpCommand>
 {
     public async Task<ApiResult> Handle(RegisterWithOtpCommand request, CancellationToken cancellationToken)
     {
-        var exist = await uow.Users.PhoneNumberExistForAdd(request.PhoneNumber, cancellationToken);
+        var exist = await context.Users.AnyAsync(x => x.PhoneNumber == request.PhoneNumber, cancellationToken);
 
         if (exist)
             return ApiResult.Fail("شماره همراه تکراری است");
 
         // 2. شروع تراکنش
-        await uow.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await context.BeginTransactionAsync(cancellationToken);
 
         try
         {
@@ -53,24 +56,31 @@ internal class RegisterWithOtpHandler(
                 LName = request.LName
             };
 
-            await uow.Users.AddAsync(newUser, cancellationToken);
-            await uow.SaveChangesAsync(cancellationToken);
+            await context.Users.AddAsync(newUser, cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
 
-            var userRoleId = await uow.Settings.GetValueAsync<int>("UserRoleId", "Security", cancellationToken);
+            var userRoleSetting = await context.Settings
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x => x.Key == "UserRoleId" && x.Group == "Security", cancellationToken);
+            var userRoleId = int.TryParse(userRoleSetting?.Value, out var parsedRoleId) ? parsedRoleId : 0;
 
             // 4. انتساب نقش پیش‌فرض
-            await uow.UserRoles.AssignRoleToUserAsync(newUser.Id, userRoleId, cancellationToken);
+            if (!await context.UserRoles.AnyAsync(ur => ur.UserId == newUser.Id && ur.RoleId == userRoleId, cancellationToken))
+            {
+                await context.UserRoles.AddAsync(new UserRole { UserId = newUser.Id, RoleId = userRoleId }, cancellationToken);
+                await context.SaveChangesAsync(cancellationToken);
+            }
 
             //await smsService.SendOtp(request.PhoneNumber, otp.ToString());
 
             // 6. پایان تراکنش
-            await uow.CommitTransactionAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             return ApiResult.Success(otp.ToString());
         }
         catch (Exception)
         {
-            await uow.RollbackTransactionAsync(cancellationToken);
+            await transaction.RollbackAsync(cancellationToken);
             return ApiResult.Fail(code: 500);
         }
     }

@@ -1,5 +1,8 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
+using Core.Entities.Auth.Relation;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel;
 using Utils.CustomAttributes;
 
@@ -14,32 +17,39 @@ public class ManageRoleMenusCommand : IBaseRequest
     public IEnumerable<int> Menues { get; set; }
 }
 
-internal class ManageRoleMenusHandler(IUnitOfWork uow)
+internal class ManageRoleMenusHandler(IApplicationDbContext context)
     : IBaseHandler<ManageRoleMenusCommand>
 {
     public async Task<ApiResult> Handle(ManageRoleMenusCommand request, CancellationToken ct)
     {
-        var roleExist = await uow.Roles.AnyAsync(x => x.Id == request.RoleId, ct);
+        var roleExist = await context.Roles.AnyAsync(x => x.Id == request.RoleId, ct);
         if (!roleExist)
             return ApiResult.NotFound("نقش");
 
-        await uow.BeginTransactionAsync(ct);
+        await using var transaction = await context.BeginTransactionAsync(ct);
 
         try
         {
-            await uow.Roles.DeleteMenues(request.RoleId, ct);
+            await context.RoleMenus
+                .Where(x => x.RoleId == request.RoleId)
+                .ExecuteDeleteAsync(ct);
 
-            await uow.Roles.AddRangeMenues(request.RoleId, request.Menues, ct);
+            var menues = request.Menues.Select(x => new RoleMenu
+            {
+                RoleId = request.RoleId,
+                MenuId = x
+            });
+            await context.RoleMenus.AddRangeAsync(menues, ct);
 
-            var res = await uow.SaveChangesAsync(ct);
+            var res = await context.SaveChangesAsync(ct);
 
-            await uow.CommitTransactionAsync(ct);
+            await transaction.CommitAsync(ct);
 
-            return res.ToApiResult();
+            return (res > 0).ToApiResult();
         }
-        catch 
+        catch
         {
-            await uow.RollbackTransactionAsync(ct);
+            await transaction.RollbackAsync(ct);
             throw;
         }
     }

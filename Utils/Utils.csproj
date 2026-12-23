@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
 		<TargetFramework>net10.0</TargetFramework>
@@ -7,13 +7,9 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="BCrypt.Net-Core" Version="1.6.0" />
-		<PackageReference Include="DNTPersianUtils.Core" Version="6.7.1" />
-		<PackageReference Include="Mapster" Version="7.4.0" />
-		<PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.0" />
-
-		<!-- ✅ اضافه شوند برای Attributes -->
-		<PackageReference Include="Microsoft.AspNetCore.Mvc.Abstractions" Version="2.3.0" />
-		<PackageReference Include="Newtonsoft.Json" Version="13.0.1" />
+		<PackageReference Include="BCrypt.Net-Core" />
+		<PackageReference Include="DNTPersianUtils.Core" />
+		<PackageReference Include="Mapster" />
+		<PackageReference Include="Microsoft.Extensions.Logging" />
 	</ItemGroup>
 </Project>
