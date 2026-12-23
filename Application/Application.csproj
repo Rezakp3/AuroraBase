@@ -13,10 +13,12 @@
   <ItemGroup>
     <PackageReference Include="BCrypt.Net-Core" Version="1.6.0" />
     <PackageReference Include="MediatR" Version="13.1.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.8" />
     <PackageReference Include="UAParser" Version="3.1.47" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\Aurora.Cache\Aurora.Cache.csproj" />
     <ProjectReference Include="..\Aurora.Captcha\Aurora.Captcha.csproj" />
     <ProjectReference Include="..\Aurora.Jwt\Aurora.Jwt.csproj" />
     <ProjectReference Include="..\Core\Core.csproj" />
@@ -39,6 +41,9 @@
     <EmbeddedResource Update="Resources\Resource-fa.resx">
       <LastGenOutput>Resource-fa.Designer.cs</LastGenOutput>
     </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="Common\Interfaces\Repositories\" />
   </ItemGroup>
 
 </Project>

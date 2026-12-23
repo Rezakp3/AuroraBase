@@ -1,4 +1,5 @@
-﻿using Application.Common.Interfaces.Services;
+﻿using Application.Common.Behaviors;
+using Application.Common.Interfaces.Services;
 using Application.Common.Models;
 using Application.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,7 @@ public static class DependencyInjection
         services.AddMediatR(config =>
         {
             config.RegisterServicesFromAssembly(assembly);
+            config.AddOpenBehavior(typeof(CachingBehavior<,>));
         });
 
         services.AddScoped<IPermissionService, PermissionService>();

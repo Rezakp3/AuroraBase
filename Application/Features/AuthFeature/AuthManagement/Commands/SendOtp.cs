@@ -1,6 +1,8 @@
-﻿using Application.Common.Interfaces.ExternalServices;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.ExternalServices;
 using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel;
 using System.Security.Cryptography;
 using Utils.CustomAttributes;
@@ -13,11 +15,11 @@ public class SendOtpCommand : IBaseRequest
     public string PhoneNumber { get; set; }
 }
 
-internal class SendOtpHandler(IUnitOfWork uow, ISmsService smsService) : IBaseHandler<SendOtpCommand>
+internal class SendOtpHandler(IApplicationDbContext context, ISmsService smsService) : IBaseHandler<SendOtpCommand>
 {
     public async Task<ApiResult> Handle(SendOtpCommand request, CancellationToken cancellationToken)
     {
-        var user = await uow.Users.GetByPhoneNumberOrUsernameAsync(request.PhoneNumber, cancellationToken);
+        var user = await context.Users.FirstOrDefaultAsync(x => x.PhoneNumber == request.PhoneNumber || x.UserName == request.PhoneNumber, cancellationToken);
 
         if (user == null)
             return ApiResult.NotFound("کاربر");
@@ -32,8 +34,8 @@ internal class SendOtpHandler(IUnitOfWork uow, ISmsService smsService) : IBaseHa
         user.TryCount = 0;
 
         // await smsService.SendOtp(request.PhoneNumber, otp);
-        var res = await uow.SaveChangesAsync(cancellationToken);
+        var res = await context.SaveChangesAsync(cancellationToken);
 
-        return res ? ApiResult.Success(otp) : ApiResult.Fail();
+        return res > 0 ? ApiResult.Success(otp) : ApiResult.Fail();
     }
 }

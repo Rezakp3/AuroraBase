@@ -1,4 +1,5 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
 using Core.Entities.Auth;
 using Mapster;
@@ -20,7 +21,7 @@ public class AddUserClaimCommand : IBaseRequest
     public string Value { get; set; }
 }
 
-internal class AddUserClaimHandler(IUnitOfWork uow) : IBaseHandler<AddUserClaimCommand>
+internal class AddUserClaimHandler(IApplicationDbContext context) : IBaseHandler<AddUserClaimCommand>
 {
     public async Task<ApiResult> Handle(AddUserClaimCommand request, CancellationToken cancellationToken)
     {
@@ -31,10 +32,10 @@ internal class AddUserClaimHandler(IUnitOfWork uow) : IBaseHandler<AddUserClaimC
             UserId = request.UserId
         };
 
-        uow.Users.AddClaim(userClaim);
-        var res = await uow.SaveChangesAsync(cancellationToken);
+        await context.UserClaims.AddAsync(userClaim, cancellationToken);
+        var res = await context.SaveChangesAsync(cancellationToken);
     
-        return res.ToApiResult();
+        return (res > 0).ToApiResult();
     }
 
 }

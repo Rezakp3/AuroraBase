@@ -1,5 +1,8 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
+using Aurora.Cache.Services;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel;
 using Utils.CustomAttributes;
 
@@ -13,21 +16,21 @@ public class UpdateSettingCommand : IBaseRequest
     public string Value { get; set; }
 }
 
-internal class UpdateSettingHandler(IUnitOfWork uow) : IBaseHandler<UpdateSettingCommand>
+internal class UpdateSettingHandler(IApplicationDbContext context, ICacheService cache) : IBaseHandler<UpdateSettingCommand>
 {
     public async Task<ApiResult> Handle(UpdateSettingCommand request, CancellationToken cancellationToken)
     {
-        var entity = await uow.Settings.GetByIdAsync(request.Id, cancellationToken);
+        var entity = await context.Settings.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
 
         if (entity is null)
             return ApiResult.NotFound("رکورد");
 
         entity.Value = request.Value;
 
-        await uow.Settings.UpdateValueAsync(entity.Key, entity.Value, entity.Group, cancellationToken);
+        var res = await context.SaveChangesAsync(cancellationToken);
 
-        var res = await uow.SaveChangesAsync(cancellationToken);
+        await cache.RemoveByPatternAsync("settings:*", cancellationToken);
 
-        return res.ToApiResult();
+        return (res > 0).ToApiResult();
     }
 }

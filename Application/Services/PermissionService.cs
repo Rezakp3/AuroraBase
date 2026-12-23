@@ -1,46 +1,46 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
 using Application.Common.Interfaces.Services;
+using Aurora.Cache.Services;
+using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace Application.Services;
 
-public class PermissionService(IUnitOfWork uow) : IPermissionService
+public class PermissionService(IApplicationDbContext context, ICacheService cache) : IPermissionService
 {
     private const string SecurityGroup = "Security";
     private const string SuperAdminsKey = "SuperAdminIds";
 
     public async Task<bool> HasPermissionAsync(long userId, string permissionIdentifier, CancellationToken ct = default)
     {
-        // 1. دریافت لیست ID نقش‌های کاربر (از کش L1/L2)
-        // کلید کش: auth:user:{userId}:roles
-        var roleIds = await uow.UserRoles.GetUserRoleIdsAsync(userId, ct);
+        var roleIds = await GetUserRoleIdsAsync(userId, ct);
 
         if (roleIds == null || roleIds.Count == 0)
             return false;
 
-        //2. بررسی اگر کاربر سوپر ادمین است
-        var ids = await uow.Settings.GetValueAsync<List<long>>(SuperAdminsKey, SecurityGroup, ct);
+        var superAdminsSetting = await context.Settings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(s => s.Key == SuperAdminsKey && s.Group == SecurityGroup, ct);
 
-        var isSuperAdmin = (from i in ids
-                            join r in roleIds on i equals r
-                            select r).Any();
-                           
+        var ids = !string.IsNullOrWhiteSpace(superAdminsSetting?.Value)
+            ? JsonSerializer.Deserialize<List<long>>(superAdminsSetting.Value) ?? []
+            : [];
+
+        var isSuperAdmin = ids.Any(id => roleIds.Contains((int)id));
+
         if (isSuperAdmin)
             return true;
 
         var tasks = new List<Task<HashSet<string>>>(roleIds.Count);
         foreach (var roleId in roleIds)
         {
-            // کلید کش: auth:role:{roleId}:perms
-            tasks.Add(uow.RoleServices.GetPermittedIdentifiersAsync(roleId, ct));
+            tasks.Add(GetPermittedIdentifiersAsync(roleId, ct));
         }
 
-        // صبر می‌کنیم تا لیست پرمیشن‌های همه نقش‌ها بیاید
         var allRolesPermissions = await Task.WhenAll(tasks);
 
-        // 4. جستجو
         foreach (var rolePerms in allRolesPermissions)
         {
-            // HashSet.Contains عملیات O(1) است
             if (rolePerms != null && rolePerms.Contains(permissionIdentifier))
             {
                 return true;
@@ -52,15 +52,14 @@ public class PermissionService(IUnitOfWork uow) : IPermissionService
 
     public async Task<HashSet<string>> GetUserPermissionsAsync(long userId, CancellationToken ct = default)
     {
-        var roleIds = await uow.UserRoles.GetUserRoleIdsAsync(userId, ct);
+        var roleIds = await GetUserRoleIdsAsync(userId, ct);
 
         if (roleIds == null || roleIds.Count == 0)
             return [];
 
-        var tasks = roleIds.Select(id => uow.RoleServices.GetPermittedIdentifiersAsync(id, ct));
+        var tasks = roleIds.Select(id => GetPermittedIdentifiersAsync(id, ct));
         var results = await Task.WhenAll(tasks);
 
-        // تجمیع همه پرمیشن‌ها در یک HashSet واحد (حذف تکراری‌ها خودکار انجام می‌شود)
         var aggregatedPermissions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var result in results)
@@ -73,4 +72,29 @@ public class PermissionService(IUnitOfWork uow) : IPermissionService
 
         return aggregatedPermissions;
     }
+
+    private Task<List<int>> GetUserRoleIdsAsync(long userId, CancellationToken ct)
+        => cache.GetOrSetAsync(
+            $"auth:user:{userId}:roles",
+            () => context.UserRoles
+                .AsNoTracking()
+                .Where(ur => ur.UserId == userId)
+                .Select(ur => ur.RoleId)
+                .ToListAsync(ct),
+            cancellationToken: ct);
+
+    private Task<HashSet<string>> GetPermittedIdentifiersAsync(int roleId, CancellationToken ct)
+        => cache.GetOrSetAsync(
+            $"auth:role:{roleId}:perms",
+            async () =>
+            {
+                var list = await context.RoleServices
+                    .AsNoTracking()
+                    .Where(rs => rs.RoleId == roleId)
+                    .Select(rs => rs.Service.ServiceIdentifier)
+                    .ToListAsync(ct);
+
+                return new HashSet<string>(list, StringComparer.OrdinalIgnoreCase);
+            },
+            cancellationToken: ct);
 }

@@ -1,8 +1,9 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
 using Core.Entities.Auth;
 using Core.Entities.Auth.Relation;
-using Mapster;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel;
 using Utils.CustomAttributes;
 
@@ -25,12 +26,12 @@ public class CreateUserCommand : IBaseRequest
     [DisplayName("نام خانوادگی"), MaxLengthFa(50)]
     public string LastName { get; set; }
 }
-internal class CreateUserCommandHandler(IUnitOfWork uow)
+internal class CreateUserCommandHandler(IApplicationDbContext context)
     : IBaseHandler<CreateUserCommand>
 {
     public async Task<ApiResult> Handle(CreateUserCommand request, CancellationToken cancellationToken)
     {
-        var exist = await uow.Users.PhoneNumberExistForAdd(request.PhoneNumber, cancellationToken);
+        var exist = await context.Users.AnyAsync(x => x.PhoneNumber == request.PhoneNumber, cancellationToken);
 
         if (exist)
             return ApiResult.Fail("شماره همراه از قبل موجود است");
@@ -43,10 +44,9 @@ internal class CreateUserCommandHandler(IUnitOfWork uow)
             UserRoles = [new UserRole { RoleId = request.RoleId }]
         };
 
+        await context.Users.AddAsync(user, cancellationToken);
+        var res = await context.SaveChangesAsync(cancellationToken);
 
-        await uow.Users.AddAsync(user, cancellationToken);
-        var res = await uow.SaveChangesAsync(cancellationToken);
-
-        return res.ToApiResult();
+        return (res > 0).ToApiResult();
     }
 }

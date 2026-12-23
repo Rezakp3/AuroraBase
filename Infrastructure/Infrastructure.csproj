@@ -28,4 +28,8 @@
 		<ProjectReference Include="..\Aurora.Captcha\Aurora.Captcha.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Folder Include="Persistence\Repositories\" />
+	</ItemGroup>
+
 </Project>

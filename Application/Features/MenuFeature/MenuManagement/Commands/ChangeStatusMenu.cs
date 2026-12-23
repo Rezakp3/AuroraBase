@@ -1,5 +1,7 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -17,16 +19,16 @@ public class ChangeStatusMenuCommand : IBaseRequest
     public bool IsActive { get; set; }
 }
 
-internal class ChangeStatusMenuHandler(IUnitOfWork uow) 
+internal class ChangeStatusMenuHandler(IApplicationDbContext context)
     : IBaseHandler<ChangeStatusMenuCommand>
 {
     public async Task<ApiResult> Handle(ChangeStatusMenuCommand request, CancellationToken cancellationToken)
     {
-        var menu = await uow.Menus.GetByIdAsync(request.Id, cancellationToken);
+        var menu = await context.Menus.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
         if (menu is null)
             return ApiResult.NotFound("منو");
         menu.IsActive = request.IsActive;
-        var res = await uow.SaveChangesAsync(cancellationToken);
-        return res.ToApiResult();
+        var res = await context.SaveChangesAsync(cancellationToken);
+        return (res > 0).ToApiResult();
     }
 }

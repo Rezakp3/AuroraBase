@@ -1,5 +1,9 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
+using Aurora.Cache.Services;
+using Core.Entities.Auth.Relation;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel;
 using Utils.CustomAttributes;
 
@@ -14,31 +18,37 @@ public class ManageRoleServiceCommand : IBaseRequest
     public IEnumerable<int> ServiceIds { get; set; }
 }
 
-internal class ManageRoleServiceHandler(IUnitOfWork uow) : IBaseHandler<ManageRoleServiceCommand>
+internal class ManageRoleServiceHandler(IApplicationDbContext context, ICacheService cache) : IBaseHandler<ManageRoleServiceCommand>
 {
     public async Task<ApiResult> Handle(ManageRoleServiceCommand request, CancellationToken cancellationToken)
     {
-        var roleExist = await uow.Roles.AnyAsync(x => x.Id == request.Id, cancellationToken);
+        var roleExist = await context.Roles.AnyAsync(x => x.Id == request.Id, cancellationToken);
         if (!roleExist)
             return ApiResult.NotFound("نقش");
 
-        await uow.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await context.BeginTransactionAsync(cancellationToken);
 
         try
         {
-            await uow.RoleServices.SyncPermissionsAsync(request.Id, request.ServiceIds, cancellationToken);
+            await context.RoleServices
+                .AsNoTracking()
+                .Where(rs => rs.RoleId == request.Id)
+                .ExecuteDeleteAsync(cancellationToken);
 
+            var newLinks = request.ServiceIds.Select(sid => new RoleService { RoleId = request.Id, ServiceId = sid });
+            await context.RoleServices.AddRangeAsync(newLinks, cancellationToken);
 
-            var res = await uow.SaveChangesAsync(cancellationToken);
-            await uow.CommitTransactionAsync(cancellationToken);
+            var res = await context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
-            return res.ToApiResult();
+            await cache.RemoveAsync($"auth:role:{request.Id}:perms", cancellationToken);
+
+            return (res > 0).ToApiResult();
         }
-        catch 
+        catch
         {
-            await uow.RollbackTransactionAsync(cancellationToken);
+            await transaction.RollbackAsync(cancellationToken);
             throw;
         }
-
     }
 }

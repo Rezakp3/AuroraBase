@@ -1,7 +1,6 @@
 ﻿using Api.Attributes;
 using Api.Extentions;
 using Application;
-using Application.Common.Interfaces.Repositories;
 using Application.Common.Models;
 using Aurora.Cache;
 using Aurora.Captcha;
@@ -46,8 +45,8 @@ services.AddInfrastructure(builder.Configuration);
 
 //دریافت اطلاعات jwtsetting از دیتابیس
 IServiceProvider serviceProvider = services.BuildServiceProvider();
-var setting = serviceProvider.GetRequiredService<ISettingRepository>();
-var jwtSetting = await setting.GetByGroupAsync<JwtSettings>("JwtSettings");
+var dbContext = serviceProvider.GetRequiredService<Application.Common.Interfaces.IApplicationDbContext>();
+var jwtSetting = await Application.Common.Extensions.SettingExtensions.GetByGroupAsync<JwtSettings>(dbContext.Settings, "JwtSettings");
 services.AddSingleton(jwtSetting);
 
 services.AddExceptionHandler<ExceptionHandler>();
