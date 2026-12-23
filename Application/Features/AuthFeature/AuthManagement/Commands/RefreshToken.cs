@@ -1,8 +1,10 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Interfaces.Services;
 using Application.Common.Models;
 using Application.Features.AuthFeature.AuthManagement.Models;
 using Aurora.Jwt.Services.Token;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel;
 using Utils.CustomAttributes;
 
@@ -15,7 +17,7 @@ public class RefreshTokenCommand : IBaseRequest<TokenVm>
 }
 
 internal class RefreshTokenCommandHandler(
-    IUnitOfWork uow,
+    IApplicationDbContext context,
     ITokenManager tokenManager,
     IAuthService authService) // استفاده از سرویس مشترک
     : IBaseHandler<RefreshTokenCommand, TokenVm>
@@ -24,7 +26,7 @@ internal class RefreshTokenCommandHandler(
     {
 
         // 2. پیدا کردن نشست (Session)
-        var session = await uow.Sessions.GetByTokenAsync(request.RefreshToken, cancellationToken);
+        var session = await context.Sessions.FirstOrDefaultAsync(rt => rt.RefreshToken == request.RefreshToken, cancellationToken);
 
         // 3. اعتبارسنجی نشست
         if (session == null || session.UserId != session.UserId || session.IsRevoked || session.IsExpired)
@@ -32,8 +34,7 @@ internal class RefreshTokenCommandHandler(
             if (session != null)
             {
                 session.Revoke();
-                uow.Sessions.Update(session);
-                await uow.SaveChangesAsync(cancellationToken);
+                await context.SaveChangesAsync(cancellationToken);
             }
             return ApiResult<TokenVm>.Fail(message: "نشست نامعتبر یا منقضی شده است. لطفاً مجدداً وارد شوید.", code: 401);
         }
@@ -48,7 +49,7 @@ internal class RefreshTokenCommandHandler(
 
 
         // 5. تولید توکن‌های جدید و چرخش نشست (استفاده از AuthService)
-        var user = await uow.Users.GetByIdForAuthAsync(session.UserId, cancellationToken);
+        var user = await context.Users.AsNoTracking().FirstOrDefaultAsync(x => x.Id == session.UserId, cancellationToken);
         if (user == null || user.Status != Core.Enums.EUserStatus.Active)
         {
             return ApiResult<TokenVm>.Fail(message: "کاربر یافت نشد یا غیرفعال است.", code: 401);
@@ -57,7 +58,7 @@ internal class RefreshTokenCommandHandler(
         var tokenResult = await authService.RotateTokensAndSessionAsync(user, session, cancellationToken);
 
         // 6. ذخیره تغییرات (توسط RotateTokensAndSessionAsync در AuthService انجام نمی‌شود، پس اینجا انجام می‌دهیم)
-        await uow.SaveChangesAsync(cancellationToken);
+        await context.SaveChangesAsync(cancellationToken);
 
         return ApiResult<TokenVm>.Success(tokenResult);
     }

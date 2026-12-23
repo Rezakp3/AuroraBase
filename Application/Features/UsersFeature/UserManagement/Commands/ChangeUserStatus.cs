@@ -1,6 +1,8 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
 using Core.Enums;
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -17,19 +19,19 @@ public class ChangeUserStatusCommand : IBaseRequest
     public EUserStatus Status { get; set; }
 }
 
-internal class ChangeUserStatusHandler(IUnitOfWork uow)
+internal class ChangeUserStatusHandler(IApplicationDbContext context)
     : IBaseHandler<ChangeUserStatusCommand>
 {
     public async Task<ApiResult> Handle(ChangeUserStatusCommand request, CancellationToken cancellationToken)
     {
-        var user = await uow.Users.GetByIdAsync(request.UserId, cancellationToken);
+        var user = await context.Users.FirstOrDefaultAsync(x => x.Id == request.UserId, cancellationToken);
 
         if (user is null)
             return ApiResult.NotFound("کاربر");
 
         user.Status = request.Status;
-        var res = await uow.SaveChangesAsync(cancellationToken);
+        var res = await context.SaveChangesAsync(cancellationToken);
 
-        return res.ToApiResult();
+        return (res > 0).ToApiResult();
     }
 }

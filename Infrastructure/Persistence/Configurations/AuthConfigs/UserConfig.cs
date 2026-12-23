@@ -19,10 +19,12 @@ public class UserConfig : IEntityTypeConfiguration<User>
         builder.Property(x => x.LName).HasMaxLength(100);
 
         builder.Property(x => x.PhoneNumber).HasMaxLength(13);
+        builder.HasIndex(u => u.PhoneNumber).IsUnique();
         builder.Property(x => x.OtpCode).HasMaxLength(6);
         builder.Property(x => x.OtpExpireDate).IsRequired(false);
 
         builder.Property(x => x.UserName).HasMaxLength(50);
+        builder.HasIndex(u => u.UserName).IsUnique().HasFilter("[UserName] IS NOT NULL");
         builder.Property(x => x.LastUpdateDate).IsRequired(false);
         builder.Property(x => x.ResetPasswordToken).HasMaxLength(100);
         builder.Property(x => x.ResetPasswordTokenExpireDate).IsRequired(false);

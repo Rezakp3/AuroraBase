@@ -1,6 +1,9 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
 using Application.Features.RoleFeatures.RoleClaimFeatures.Models;
+using Mapster;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel;
 using Utils.CustomAttributes;
 
@@ -12,11 +15,15 @@ public class GetRoleClaimsQuery : IBaseRequest<IEnumerable<RoleClaimDto>>
     public int RoleId { get; set; }
 }
 
-internal class GetRoleClaimsHandler(IUnitOfWork uow) : IBaseHandler<GetRoleClaimsQuery,IEnumerable<RoleClaimDto>>
+internal class GetRoleClaimsHandler(IApplicationDbContext context) : IBaseHandler<GetRoleClaimsQuery, IEnumerable<RoleClaimDto>>
 {
     public async Task<ApiResult<IEnumerable<RoleClaimDto>>> Handle(GetRoleClaimsQuery request, CancellationToken cancellationToken)
     {
-        var claims = await uow.Roles.GetClaimsByRoleIdAsync(request.RoleId, cancellationToken);
+        var claims = await context.RoleClaims
+            .AsNoTracking()
+            .Where(x => x.RoleId == request.RoleId)
+            .ProjectToType<RoleClaimDto>()
+            .ToListAsync(cancellationToken);
         return ApiResult<IEnumerable<RoleClaimDto>>.Success(claims);
     }
 }

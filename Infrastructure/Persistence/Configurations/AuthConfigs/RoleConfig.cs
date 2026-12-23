@@ -13,6 +13,7 @@ public class RoleConfig : IEntityTypeConfiguration<Role>
         builder.Property(x => x.Id).UseIdentityColumn().ValueGeneratedOnAdd();
 
         builder.Property(x => x.Name).IsRequired().HasMaxLength(20);
+        builder.HasIndex(r => r.Name).IsUnique();
         builder.Property(x => x.Title).IsRequired(false).HasMaxLength(50);
 
         builder.HasMany(x => x.RoleMenus)

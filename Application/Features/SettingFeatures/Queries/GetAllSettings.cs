@@ -1,17 +1,19 @@
 ﻿using Application.Features.SettingFeatures.Models;
+using Application.Common.Interfaces;
 using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
+using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.SettingFeatures.Queries;
 
 public class GetAllSettingsQuery : IBaseRequest<IEnumerable<GroupedSettingVm>>;
 
-internal class GetAllSettingsHandler(IUnitOfWork uow) : IBaseHandler<GetAllSettingsQuery, IEnumerable<GroupedSettingVm>>
+internal class GetAllSettingsHandler(IApplicationDbContext context) : IBaseHandler<GetAllSettingsQuery, IEnumerable<GroupedSettingVm>>
 {
     public async Task<ApiResult<IEnumerable<GroupedSettingVm>>> Handle
         (GetAllSettingsQuery request, CancellationToken cancellationToken)
     {
-        var list = await uow.Settings.GetAllAsync(cancellationToken);
+        var list = await context.Settings.AsNoTracking().ToListAsync(cancellationToken);
 
         var groupedList = list
             .GroupBy(x => x.Group)

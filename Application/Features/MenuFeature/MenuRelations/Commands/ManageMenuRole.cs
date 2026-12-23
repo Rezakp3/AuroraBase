@@ -1,5 +1,8 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
+using Core.Entities.Auth.Relation;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel;
 using Utils.CustomAttributes;
 
@@ -12,27 +15,34 @@ public class ManageMenuRoleCommand : IBaseRequest
     public IEnumerable<int> Roles { get; set; }
 }
 
-internal class ManageMenuRoleHandler(IUnitOfWork uow) : IBaseHandler<ManageMenuRoleCommand>
+internal class ManageMenuRoleHandler(IApplicationDbContext context) : IBaseHandler<ManageMenuRoleCommand>
 {
     public async Task<ApiResult> Handle(ManageMenuRoleCommand request, CancellationToken cancellationToken)
     {
-        await uow.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await context.BeginTransactionAsync(cancellationToken);
 
         try
         {
-            await uow.Menus.DeleteMenuRolesByMenuId(request.MenuId, cancellationToken);
+            await context.RoleMenus
+                .Where(x => x.MenuId == request.MenuId)
+                .ExecuteDeleteAsync(cancellationToken);
 
-            await uow.Menus.AddRangeRoles(request.MenuId, request.Roles, cancellationToken);
+            var roleMenus = request.Roles.Select(x => new RoleMenu
+            {
+                MenuId = request.MenuId,
+                RoleId = x
+            });
+            await context.RoleMenus.AddRangeAsync(roleMenus, cancellationToken);
 
-            await uow.SaveChangesAsync(cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
 
-            await uow.CommitTransactionAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             return ApiResult.Success();
         }
         catch
         {
-            await uow.RollbackTransactionAsync(cancellationToken);
+            await transaction.RollbackAsync(cancellationToken);
 
             throw;
         }

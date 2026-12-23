@@ -14,7 +14,7 @@ public class Session : BaseEntityWithDate<Guid>
 
     // متد کمکی برای بررسی انقضا
     [NotMapped] 
-    public bool IsExpired => DateTimeOffset.UtcNow >= ExpireDate;
+    public bool IsExpired => DateTime.UtcNow >= ExpireDate;
 
     #endregion
 

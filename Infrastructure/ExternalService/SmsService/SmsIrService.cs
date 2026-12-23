@@ -1,20 +1,20 @@
-﻿using Application.Common.Interfaces.ExternalServices;
-using Application.Common.Interfaces.Repositories;
-using Aurora.Jwt.Models;
+﻿using Application.Common.Extensions;
+using Application.Common.Interfaces;
+using Application.Common.Interfaces.ExternalServices;
 using IPE.SmsIrClient;
 using IPE.SmsIrClient.Models.Requests;
 using IPE.SmsIrClient.Models.Results;
 
 namespace Infrastructure.ExternalService.SmsService;
 
-public class SmsIrService(ISettingRepository setting) : ISmsService
+public class SmsIrService(IApplicationDbContext context) : ISmsService
 {
 
     public async Task<bool> SendOtp(string PhoneNumber, string OtpCode)
     {
         try
         {
-            var smsSetting = await setting.GetByGroupAsync<SmsSettings>("SmsSettings");
+            var smsSetting = await context.Settings.GetByGroupAsync<SmsSettings>("SmsSettings");
             SmsIr smsIr = new(smsSetting.ApiToken);
 
             VerifySendParameter[] verifySendParameters = [new(smsSetting.OtpParameter, OtpCode)];

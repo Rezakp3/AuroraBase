@@ -128,6 +128,9 @@ public class JwtService(JwtSettings options) : IJwtService
     /// </summary>
     private static SigningCredentials GetSigningCredentials(string secretKey)
     {
+        if (string.IsNullOrWhiteSpace(secretKey) || secretKey.Length < 32)
+            throw new InvalidOperationException("JWT SecretKey must be at least 32 characters (256 bits) for HMAC-SHA256.");
+
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
         return new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
     }

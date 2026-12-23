@@ -1,4 +1,5 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
 using Core.Entities.Auth;
 using System.ComponentModel;
@@ -16,7 +17,7 @@ public class AddRoleClaimCommand : IBaseRequest
     public string Value { get; set; }
 }
 
-internal class AddRoleClaimHandler(IUnitOfWork uow) : IBaseHandler<AddRoleClaimCommand>
+internal class AddRoleClaimHandler(IApplicationDbContext context) : IBaseHandler<AddRoleClaimCommand>
 {
     public async Task<ApiResult> Handle(AddRoleClaimCommand request, CancellationToken cancellationToken)
     {
@@ -27,10 +28,10 @@ internal class AddRoleClaimHandler(IUnitOfWork uow) : IBaseHandler<AddRoleClaimC
             Value = request.Value
         };
 
-        uow.Roles.AddClaim(claim,cancellationToken);
+        await context.RoleClaims.AddAsync(claim, cancellationToken);
 
-        var res = await uow.SaveChangesAsync(cancellationToken);
+        var res = await context.SaveChangesAsync(cancellationToken);
 
-        return res.ToApiResult();
+        return (res > 0).ToApiResult();
     }
 }

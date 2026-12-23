@@ -1,4 +1,5 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
 using Core.Entities.Auth;
 using Core.Entities.Auth.Relation;
@@ -18,7 +19,7 @@ public class AddRoleCommand : IBaseRequest
     public IEnumerable<int> ServiceIds { get; set; }
 }
 
-internal class AddRoleHandler(IUnitOfWork uow) : IBaseHandler<AddRoleCommand>
+internal class AddRoleHandler(IApplicationDbContext context) : IBaseHandler<AddRoleCommand>
 {
     public async Task<ApiResult> Handle(AddRoleCommand request, CancellationToken cancellationToken)
     {
@@ -30,10 +31,10 @@ internal class AddRoleHandler(IUnitOfWork uow) : IBaseHandler<AddRoleCommand>
         role.RoleServices = [.. request.ServiceIds
             .Select(x => new RoleService { ServiceId = x})];
 
-        await uow.Roles.AddAsync(role, cancellationToken);
+        await context.Roles.AddAsync(role, cancellationToken);
 
-        var res = await uow.SaveChangesAsync(cancellationToken);
+        var res = await context.SaveChangesAsync(cancellationToken);
 
-        return res.ToApiResult();
+        return (res > 0).ToApiResult();
     }
 }

@@ -1,5 +1,8 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
+using Core.Entities.Auth.Relation;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel;
 using Utils.CustomAttributes;
 
@@ -12,28 +15,35 @@ public class ManageMenuServiceCommand : IBaseRequest
     public IEnumerable<int> ServiceIds { get; set; }
 }
 
-internal class ManageMenuServiceHandler(IUnitOfWork uow)
+internal class ManageMenuServiceHandler(IApplicationDbContext context)
     : IBaseHandler<ManageMenuServiceCommand>
 {
     public async Task<ApiResult> Handle(ManageMenuServiceCommand request, CancellationToken cancellationToken)
     {
-        await uow.BeginTransactionAsync(cancellationToken);
+        await using var transaction = await context.BeginTransactionAsync(cancellationToken);
 
         try
         {
-            await uow.Menus.DeleteMenuServicesByMenuId(request.MenuId, cancellationToken);
+            await context.MenuServices
+                .Where(x => x.MenuId == request.MenuId)
+                .ExecuteDeleteAsync(cancellationToken);
 
-            await uow.Menus.AddRangeServices(request.MenuId, request.ServiceIds, cancellationToken);
+            var menuServices = request.ServiceIds.Select(serviceId => new MenuService
+            {
+                MenuId = request.MenuId,
+                ServiceId = serviceId
+            });
+            await context.MenuServices.AddRangeAsync(menuServices, cancellationToken);
 
-            var res = await uow.SaveChangesAsync(cancellationToken);
+            await context.SaveChangesAsync(cancellationToken);
 
-            await uow.CommitTransactionAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
 
             return ApiResult.Success();
         }
         catch
         {
-            await uow.RollbackTransactionAsync(cancellationToken);
+            await transaction.RollbackAsync(cancellationToken);
             throw;
         }
     }

@@ -37,7 +37,7 @@ public static class JwtTokenHelper
     }
 
     public static IEnumerable<Claim> GetClaims(this IHttpContextAccessor accessor)
-        => accessor.HttpContext.User.Claims;
+        => accessor.HttpContext?.User?.Claims ?? [];
 
     public static string GetClaim(this IHttpContextAccessor accessor,string Key)
     {

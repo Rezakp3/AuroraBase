@@ -1,4 +1,5 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
 using Core.Entities.Auth;
 using Core.Entities.Auth.Relation;
@@ -24,22 +25,22 @@ public class AddMenuCommand : IBaseRequest
     public bool IsActive { get; set; } = true;
 }
 
-internal class AddMenuHandler(IUnitOfWork uow) : IBaseHandler<AddMenuCommand>
+internal class AddMenuHandler(IApplicationDbContext context) : IBaseHandler<AddMenuCommand>
 {
     public async Task<ApiResult> Handle(AddMenuCommand request, CancellationToken cancellationToken)
     {
         var menu = request.Adapt<Menu>();
 
-        if(request.Roles is not null && request.Roles.Any())
-            menu.RoleMenus = [.. request.Roles.Select(x=> new RoleMenu()
+        if (request.Roles is not null && request.Roles.Any())
+            menu.RoleMenus = [.. request.Roles.Select(x => new RoleMenu()
             {
                 RoleId = x
             })];
 
-        await uow.Menus.AddAsync(menu, cancellationToken);
+        await context.Menus.AddAsync(menu, cancellationToken);
 
-        var res = await uow.SaveChangesAsync(cancellationToken);
+        var res = await context.SaveChangesAsync(cancellationToken);
 
-        return res.ToApiResult();
+        return (res > 0).ToApiResult();
     }
 }

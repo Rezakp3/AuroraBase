@@ -1,15 +1,17 @@
-﻿using Core.Entities;
+﻿using Application.Common.Interfaces;
+using Core.Entities;
 using Core.Entities.Auth;
 using Core.Entities.Auth.Relation;
 using Core.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using System.Reflection;
 
 namespace Infrastructure.Persistence;
 
-public class MyContext : DbContext
+public class MyContext : DbContext, IApplicationDbContext
 {
     public MyContext(DbContextOptions<MyContext> options)
         : base(options) { }
@@ -38,6 +40,9 @@ public class MyContext : DbContext
     public DbSet<Setting> Settings => Set<Setting>();
 
     #endregion
+
+    public Task<IDbContextTransaction> BeginTransactionAsync(CancellationToken cancellationToken = default)
+        => Database.BeginTransactionAsync(cancellationToken);
 
     #region save changes
 

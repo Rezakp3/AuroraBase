@@ -1,7 +1,7 @@
-﻿using Application.Common.Interfaces.Generals;
+﻿using Application.Common.Interfaces;
+using Application.Common.Interfaces.Generals;
 using Application.Common.Models;
-using Core.Entities.Auth;
-using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace Application.Features.UsersFeature.ClaimManagement.Commands;
 
@@ -12,20 +12,20 @@ public class UpdateUserClaimCommand : IBaseRequest
     public string Value { get; set; }
 }
 
-internal class UpdateUserClaimHandler(IUnitOfWork uow) : IBaseHandler<UpdateUserClaimCommand>
+internal class UpdateUserClaimHandler(IApplicationDbContext context) : IBaseHandler<UpdateUserClaimCommand>
 {
     public async Task<ApiResult> Handle(UpdateUserClaimCommand request, CancellationToken cancellationToken)
     {
-        var claim = await uow.Users.GetClaimById(request.Id, cancellationToken);
+        var claim = await context.UserClaims.FirstOrDefaultAsync(x => x.Id == request.Id, cancellationToken);
 
         if (claim is null)
             return ApiResult.NotFound("کلیم");
 
-        claim.ClaimType = request.Type; 
+        claim.ClaimType = request.Type;
         claim.ClaimValue = request.Value;
 
-        var res = await uow.SaveChangesAsync(cancellationToken);
+        var res = await context.SaveChangesAsync(cancellationToken);
 
-        return res.ToApiResult();
+        return (res > 0).ToApiResult();
     }
 }

@@ -34,13 +34,7 @@ public class CacheService(
 
         var result = await hybridCache.GetOrCreateAsync(key, async token =>
         {
-            var value = await factory();
-            // اگر مقدار null نبود، کلید را در رجیستری ثبت کن
-            if (value is not null)
-            {
-                await RegisterKeyAsync(key, token);
-            }
-            return value;
+            return await factory();
         }, options, tags, cancellationToken);
 
         return result;
@@ -71,7 +65,6 @@ public class CacheService(
             var tags = ExtractTags(key);
 
             await hybridCache.SetAsync(key, value, hybridOptions, tags, cancellationToken);
-            await RegisterKeyAsync(key, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -99,7 +92,6 @@ public class CacheService(
     public async Task RemoveAsync(string key, CancellationToken cancellationToken = default)
     {
         await hybridCache.RemoveAsync(key, cancellationToken);
-        await UnregisterKeyAsync(key, cancellationToken);
     }
 
     /// <summary>
@@ -113,15 +105,6 @@ public class CacheService(
             var tag = pattern.TrimEnd('*', ':');
             logger.LogInformation("Optimized RemoveByPattern used Tag: {Tag}", tag);
             await hybridCache.RemoveByTagAsync(tag, cancellationToken);
-
-            // حذف از رجیستری (غیر بهینه ولی لازم برای هماهنگی GetAll)
-            // نکته: در محیط پروداکشن با لود بالا، ممکن است بیخیال آپدیت دقیق رجیستری شوید
-            var allKeys = await GetRegistryAsync(cancellationToken);
-            var prefix = pattern.TrimEnd('*');
-            foreach (var k in allKeys.Where(k => k.StartsWith(prefix)))
-            {
-                await UnregisterKeyAsync(k, cancellationToken);
-            }
             return;
         }
 
@@ -171,9 +154,9 @@ public class CacheService(
     /// <summary>
     /// دریافت همه کلیدها (از رجیستری توزیع شده)
     /// </summary>
-    public async Task<IEnumerable<string>> GetAllKeysAsync(CancellationToken cancellationToken = default)
+    public Task<IEnumerable<string>> GetAllKeysAsync(CancellationToken cancellationToken = default)
     {
-        return await GetRegistryAsync(cancellationToken);
+        return Task.FromResult(Enumerable.Empty<string>());
     }
 
     /// <summary>
@@ -181,9 +164,8 @@ public class CacheService(
     /// </summary>
     public async Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
     {
-        // راه حل موقت: تلاش برای دریافت. اگر null نبود یعنی هست.
-        var val = await GetAsync<bool>(key, cancellationToken);
-        return val is true;
+        var val = await GetAsync<object>(key, cancellationToken);
+        return val is not null;
     }
 
     public async Task RefreshAsync(string key, CancellationToken cancellationToken = default)
