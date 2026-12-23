@@ -1,19 +1,42 @@
 # دسترسی‌ها و RBAC
 
-مدیریت دسترسی در **AuroraBase** بر اساس الگوی **RBAC (Role-Based Access Control)** و **Permission-Based Authorization** پیاده‌سازی شده است.
+کنترل دسترسی در **AuroraBase** بر پایه مدل **RBAC (Role-Based Access Control)** و **Permission-Based** طراحی شده است تا دسترسی کاربران به Endpointها و منوها با دقت بالا و بدون نیاز به کوئری‌های سنگین دیتابیس در هر درخواست کنترل شود.
 
-## تعریف دسترسی‌ها
+---
 
-هر کاربر می‌تواند دارای یک یا چند نقش (`Role`) باشد و هر نقش مجموعه‌ای از مجوزها (`Permission`) را در بر می‌گیرد.
+## معماری `IPermissionService` و کشینگ دسترسی‌ها
 
-## اعمال روی کنترلرها
+به جای Join زدن جداول `Users`، `UserRoles`، `Roles` و `RoleClaims` در هر درخواست HTTP، سرویس `IPermissionService` دسترسی‌های هر نقش را در کش نگهداری می‌کند:
+
+- **کلید کش**: `auth:role:{roleId}:perms`
+- **ساختار داده**: `HashSet<string>(StringComparer.OrdinalIgnoreCase)` برای جستجوی **$O(1)$** و عدم حساسیت به بزرگی و کوچکی حروف.
 
 ```csharp
-[Authorize(Policy = "Users.Read")]
-[HttpGet]
-public async Task<ActionResult<ApiResult<List<UserDto>>>> GetUsers()
+public async Task<bool> HasPermissionAsync(Guid roleId, string permission, CancellationToken ct = default)
 {
-    return Ok(await Mediator.Send(new GetUsersQuery()));
+    var permissions = await cacheService.GetOrCreateAsync(
+        $"auth:role:{roleId}:perms",
+        async token =>
+        {
+            var list = await context.RoleClaims
+                .AsNoTracking()
+                .Where(rc => rc.RoleId == roleId && rc.ClaimType == "Permission")
+                .Select(rc => rc.ClaimValue)
+                .ToListAsync(token);
+
+            return new HashSet<string>(list, StringComparer.OrdinalIgnoreCase);
+        },
+        tags: [$"role:{roleId}"],
+        cancellationToken: ct);
+
+    return permissions.Contains(permission);
 }
 ```
 
+---
+
+## همگام‌سازی اتمیک و ابطال کش (Cache Invalidation)
+
+هنگامی که دسترسی‌های یک نقش ویرایش می‌شوند:
+1. تغییرات در یک تراکنش (`BeginTransactionAsync`) روی دیتابیس اعمال می‌شوند.
+2. بلافاصله پس از `CommitAsync`، کش مربوط به آن نقش با فراخوانی `RemoveAsync($"auth:role:{roleId}:perms")` یا `RemoveByTagAsync($"role:{roleId}")` باطل می‌شود تا تغییرات در لحظه برای تمام کاربران آن نقش اعمال شوند.
