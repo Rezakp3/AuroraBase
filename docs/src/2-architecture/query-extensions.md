@@ -1,28 +1,76 @@
 # الگوی Query Extensions
 
-برای جلوگیری از تکرار شرط‌ها و فیلترهای رایج روی `IQueryable<T>` (مانند فیلتر کردن رکوردهای حذف‌شده، جستجوی متنی یا فیلتر بر اساس وضعیت)، از **Query Extensions** استفاده می‌کنیم.
+در **AuroraBase**، به جای ساختن کلاس‌های Repository برای نگهداری کوئری‌های پرکاربرد، از **Extension Methods روی `IQueryable<T>` و `DbSet<T>`** استفاده می‌کنیم. این الگو همان قابلیت استفاده مجدد را بدون هیچ سربار انتزاعی فراهم می‌کند.
 
-## مزایای Query Extensions
+---
 
-- خوانایی بالای کوئری‌ها در Handlerها
-- قابلیت ترکیب‌پذیری (Composability)
-- استفاده مجدد در بخش‌های مختلف پروژه
+## چرا Query Extensions بهتر از Repository است؟
 
-## نمونه پیاده‌سازی
+- **بدون Wrapper اضافه**: مستقیماً روی `IQueryable<T>` یا `DbSet<T>` کار می‌کنند.
+- **ترکیب‌پذیری کامل (Composability)**: می‌توانید چندین Extension را به هم زنجیر (Chain) کنید و در نهایت `ProjectToType` یا `ToListAsync` بزنید.
+- **تمیز ماندن Handlerها**: شرط‌های تکراری و منطق واکشی در یک مکان متمرکز می‌شوند.
+
+---
+
+## مطالعه موردی واقعی: `SettingExtensions.cs`
+
+فایل `Application/Common/Extensions/SettingExtensions.cs` نمونه‌ای واقعی از این الگو در **AuroraBase** است که روی `DbSet<Setting>` عملیات خواندن و تبدیل نوع (Typed Deserialization) را انجام می‌دهد:
+
+### ۱. دریافت یک گروه تنظیمات به صورت Strongly-Typed (`GetByGroupAsync<T>`)
+
+این متد تمام تنظیمات یک گروه را با `AsNoTracking()` می‌خواند، بر اساس `DataType` تبدیل می‌کند و در قالب یک کلاس تنظیمات (`T`) برمی‌گرداند:
 
 ```csharp
-public static class UserQueryExtensions
+public static async Task<T> GetByGroupAsync<T>(
+    this DbSet<Setting> dbSet,
+    string group = "General",
+    CancellationToken ct = default) where T : new()
 {
-    public static IQueryable<User> WhereActive(this IQueryable<User> query)
-        => query.Where(u => u.IsActive && !u.IsDeleted);
+    var settings = await dbSet.GetByGroupAsync(group, ct);
+    if (settings.Count == 0)
+        return new T();
 
-    public static IQueryable<User> SearchByName(this IQueryable<User> query, string? term)
+    var dict = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+    foreach (var setting in settings)
     {
-        if (string.IsNullOrWhiteSpace(term))
-            return query;
+        dict[setting.Key] = ConvertByDataType(setting.Value, setting.DataType);
+    }
 
-        return query.Where(u => u.FullName.Contains(term));
+    var json = JsonSerializer.Serialize(dict);
+    return JsonSerializer.Deserialize<T>(json) ?? new T();
+}
+```
+
+### ۲. دریافت مقدار با مقدار پیش‌فرض ایمن (`GetValueOrDefaultAsync<T>`)
+
+```csharp
+public static async Task<T> GetValueOrDefaultAsync<T>(
+    this DbSet<Setting> dbSet,
+    string key,
+    string group = "General",
+    T defaultValue = default,
+    CancellationToken ct = default)
+{
+    var value = await dbSet.GetValueAsync(key, group, ct);
+    if (string.IsNullOrWhiteSpace(value))
+        return defaultValue;
+
+    try
+    {
+        return value.ConvertTo<T>();
+    }
+    catch
+    {
+        return defaultValue;
     }
 }
 ```
 
+### نحوه استفاده در Handler
+
+```csharp
+var otpSettings = await context.Settings.GetByGroupAsync<OtpSettings>("Auth", ct);
+var maxRetries = await context.Settings.GetValueOrDefaultAsync("MaxLoginRetries", "Security", 5, ct);
+```
+
+> 💡 **نکته**: با این روش، هیچ نیازی به `ISettingRepository` نیست و تمام متدها مستقیماً روی `context.Settings` در دسترس هستند.

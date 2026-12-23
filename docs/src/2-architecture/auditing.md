@@ -1,10 +1,16 @@
 # ردگیری تاریخ‌ها با Interceptor
 
-در **AuroraBase**، ثبت خودکار زمان ایجاد (`CreatedAt`) و زمان آخرین ویرایش (`UpdatedAt`) به جای انجام دستی در Handlerها، توسط **EF Core SaveChangesInterceptor** در لایه `Infrastructure` انجام می‌شود.
+در بسیاری از پروژه‌ها، توسعه‌دهندگان مجبورند در هر Command Handler به صورت دستی مقادیر `CreatedDate` و `LastUpdateDate` را تنظیم کنند. این کار هم تکراری است و هم مستعد فراموشی. در **AuroraBase**، این مسئولیت به صورت متمرکز به **`AuditableEntityInterceptor`** در لایه `Infrastructure` سپرده شده است.
 
-## نحوه عملکرد
+---
 
-هنگام فراخوانی `SaveChangesAsync`، Interceptor تمام موجودیت‌هایی که از اینترفیس پایه (مانند `IAuditableEntity`) پیروی می‌کنند و وضعیت آن‌ها `Added` یا `Modified` است را شناسایی کرده و مقادیر زمانی را به صورت خودکار تنظیم می‌کند.
+## EF Core Interceptor چگونه کار می‌کند؟
+
+`SaveChangesInterceptor` به چرخه حیات `DbContext` متصل می‌شود و دقیقاً پیش از ارسال دستورات `INSERT` و `UPDATE` به دیتابیس (`SavingChangesAsync`)، لیست موجودیت‌های تغییریافته در `ChangeTracker` را بررسی می‌کند.
+
+---
+
+## پیاده‌سازی `AuditableEntityInterceptor`
 
 ```csharp
 public sealed class AuditableEntityInterceptor : SaveChangesInterceptor
@@ -14,21 +20,38 @@ public sealed class AuditableEntityInterceptor : SaveChangesInterceptor
         InterceptionResult<int> result,
         CancellationToken cancellationToken = default)
     {
-        var context = eventData.Context;
-        if (context is null) return base.SavingChangesAsync(eventData, result, cancellationToken);
+        UpdateAuditFields(eventData.Context);
+        return base.SavingChangesAsync(eventData, result, cancellationToken);
+    }
+
+    private static void UpdateAuditFields(DbContext? context)
+    {
+        if (context is null) return;
 
         var now = DateTime.UtcNow;
+
         foreach (var entry in context.ChangeTracker.Entries<IAuditableEntity>())
         {
             if (entry.State == EntityState.Added)
-                entry.Entity.CreatedAt = now;
-
-            if (entry.State is EntityState.Added or EntityState.Modified)
-                entry.Entity.UpdatedAt = now;
+            {
+                entry.Entity.CreatedDate = now;
+                entry.Entity.LastUpdateDate = now;
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                entry.Entity.LastUpdateDate = now;
+            }
         }
-
-        return base.SavingChangesAsync(eventData, result, cancellationToken);
     }
 }
 ```
 
+---
+
+## چرا این روش برتر از تنظیم دستی در Handler است؟
+
+- **اصل تک‌مسئولیتی (SRP)**: Handlerها فقط روی منطق تجاری تمرکز دارند.
+- **یکپارچگی زمانی**: تمام رکوردها در یک تراکنش از زمان استاندارد `DateTime.UtcNow` استفاده می‌کنند.
+- **عدم امکان فراموشی**: هر موجودیتی که `IAuditableEntity` را پیاده‌سازی کند، به صورت خودکار ردگیری می‌شود.
+
+> ⚠️ **هشدار**: دستورات بالک جدید EF Core مانند `ExecuteUpdateAsync` از Change Tracker عبور نمی‌کنند؛ بنابراین در صورت استفاده از `ExecuteUpdateAsync`، فیلد `LastUpdateDate` را در خود کوئری مقداردهی کنید.
