@@ -2,14 +2,17 @@
 
 # 🌟 AuroraBase
 
-### Enterprise .NET 8 Web API Boilerplate (Clean Architecture + CQRS + OTP/JWT)
+### Enterprise .NET 9 Web API Boilerplate (Clean Architecture + CQRS + OTP/JWT)
 
-[![.NET Version](https://img.shields.io/badge/.NET-8.0-512BD4?style=for-the-badge&logo=dotnet)](https://dotnet.microsoft.com/)
-[![C# Version](https://img.shields.io/badge/C%23-12.0-239120?style=for-the-badge&logo=c-sharp)](https://learn.microsoft.com/dotnet/csharp/)
-[![EF Core](https://img.shields.io/badge/EF%20Core-8.0-512BD4?style=for-the-badge)](https://learn.microsoft.com/ef/core/)
+[![.NET Version](https://img.shields.io/badge/.NET-9.0-512BD4?style=for-the-badge&logo=dotnet)](https://dotnet.microsoft.com/)
+[![C# Version](https://img.shields.io/badge/C%23-13.0-239120?style=for-the-badge&logo=c-sharp)](https://learn.microsoft.com/dotnet/csharp/)
+[![EF Core](https://img.shields.io/badge/EF%20Core-9.0-512BD4?style=for-the-badge)](https://learn.microsoft.com/ef/core/)
+[![Documentation](https://img.shields.io/badge/Docs-mdBook-blue?style=for-the-badge&logo=gitbook)](https://rezakp3.github.io/AuroraBase/)
 [![License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 
-**AuroraBase** یک زیرساخت آماده برای توسعه APIهای سازمانی است که با تمرکز بر **Clean Architecture**، **CQRS**، **OTP Authentication**، **JWT Token Management**، **Caching** و **Maintainability** طراحی شده است.
+**AuroraBase** یک بویلرپلیت پیشرفته و آماده برای توسعه وب‌سرویس‌های سازمانی (Enterprise) است که با تمرکز بر **Clean Architecture**، **Pure CQRS**، **HybridCache**، **OTP Authentication**، **JWT Management** و استانداردهای مدرن دات‌نت طراحی شده است.
+
+[📖 **مشاهده کتابچه مستندات کامل آنلاین (mdBook)**](https://rezakp3.github.io/AuroraBase/)
 
 </div>
 
@@ -19,49 +22,55 @@
 
 - [معرفی پروژه](#-معرفی-پروژه)
 - [ویژگی‌های کلیدی](#-ویژگیهای-کلیدی)
+- [کتابچه مستندات رسمی](#-کتابچه-مستندات-رسمی)
 - [معماری و جریان وابستگی](#️-معماری-و-جریان-وابستگی)
+- [جریان پردازش درخواست (CQRS Request Flow)](#-جریان-پردازش-درخواست-cqrs-request-flow)
 - [ساختار پروژه](#-ساختار-پروژه)
 - [شروع سریع](#-شروع-سریع)
-- [پیکربندی کامل](#️-پیکربندی-کامل)
 - [راهنمای کامل ماژول‌ها و نحوه استفاده](#-راهنمای-کامل-ماژولها-و-نحوه-استفاده)
-  - [Aurora.Cache](#1-auroracache--راهنمای-کامل-کشینگ)
-  - [Blacklist Management](#2-blacklist-management--مدیریت-بلکلیست)
-  - [Pagination (Offset/Cursor)](#3-pagination--راهنمای-پیجینگ)
-  - [Aurora.Jwt](#4-aurorajwt--مدیریت-توکن)
-  - [OTP Authentication Flow](#5-otp-authentication-flow)
-  - [Aurora.Logger](#6-auroralogger--لاگینگ-و-مانیتورینگ)
-  - [Aurora.Captcha](#7-auroracaptcha--وضعیت-فعلی)
+  - [Aurora.Cache و کشینگ خودکار](#1-auroracache--کشینگ-هوشمند-و-پایپلاین-mediatr)
+  - [امنیت و توکن بلک‌لیست](#2-jwt-token-management--مدیریت-بلکلیست)
+  - [Dual Pagination (Offset/Cursor)](#3-pagination--راهنمای-پیجینگ)
+  - [احراز هویت پیامکی (OTP Flow)](#4-otp-authentication-flow)
+  - [Aurora.Logger (ردیابی خط لاگ)](#5-auroralogger--لاگینگ-ساختاریافته)
+  - [الگوی Query Extensions](#6-query-extensions--جایگزین-ریپازیتوری)
 - [نمونه قرارداد API](#-نمونه-قرارداد-api)
-- [بهترین‌تمرین‌ها](#-بهترینتمرینها)
 - [مشارکت](#-مشارکت)
-- [Roadmap](#-roadmap)
 - [License](#-license)
 
 ---
 
 ## 📖 معرفی پروژه
 
-AuroraBase یک بویلرپلیت قابل توسعه برای پروژه‌های Web API است که زیرساخت‌های پرتکرار را آماده می‌کند تا تیم توسعه روی منطق کسب‌وکار تمرکز کند:
+در توسعه نرم‌افزارهای مدرن سازمانی، استفاده از ریپازیتوری‌های جنریک روی ORMهای پیشرفته‌ای مثل EF Core باعث افت کارایی و مخفی شدن قابلیت‌های مدرن دیتابیس می‌شود. **AuroraBase** این لایه‌های اضافه را کنار زده و معماری را به بالاترین سطح چابکی رسانده است:
 
-- معماری تمیز و تفکیک مسئولیت
-- الگوی CQRS برای خوانایی و توسعه‌پذیری
-- احراز هویت مبتنی بر OTP و مدیریت نشست با JWT
-- لایه کش و لاگینگ ماژولار
-- قابلیت توسعه برای سناریوهای Production
+- **معماری تمیز بدون Overhead:** حذف Repository و Unit of Work به نفع استفاده مستقیم از `IApplicationDbContext`.
+- **تفکیک کامل خواندن و نوشتن (CQRS):** سرعت خیره‌کننده در خواندن با `AsNoTracking` و پروژکشن مستقیم روی DTOها.
+- **کشینگ مدرن با HybridCache:** ترکیب کش رم و ردیس، محافظت در برابر Cache Stampede و کش خودکار در MediatR.
+- **امنیت در سطح سازمانی:** بلک‌لیست سریع توکن‌های ابطال‌شده در ورودی پایپ‌لاین و ثبت نام امن با رمز یکبارمصرف (OTP).
+
+---
+
+## 📖 کتابچه مستندات رسمی
+
+پروژه دارای یک مستندات آنلاین جامع ۲۷ صفحه‌ای (مشابه مستندات تلگرام) با توضیحات ریزبه‌ریز، کدهای C# و دیاگرام‌های گرافیکی است:
+
+👉 **[ورود به کتابچه مستندات AuroraBase](https://rezakp3.github.io/AuroraBase/)**
 
 ---
 
 ## ✨ ویژگی‌های کلیدی
 
-- ✅ Clean Architecture
-- ✅ CQRS + MediatR
-- ✅ Repository + Unit of Work
-- ✅ OTP Login (جریان اصلی ورود)
-- ✅ JWT Access/Refresh Token
-- ✅ Aurora.Cache (In-Memory/Distributed)
-- ✅ Aurora.Logger (Structured Logging)
-- ✅ Dual Pagination (Offset + Cursor/Keyset)
-- ✅ توسعه‌پذیر برای نیازهای enterprise
+- ✅ **Clean Architecture & Dependency Inversion** (وابستگی مستقیم به قرارداد `IApplicationDbContext`)
+- ✅ **Pure CQRS + MediatR** (بدون پاس‌کاری اضافه بین ریپازیتوری‌ها)
+- ✅ **Automatic Pipeline Caching** (کش هوشمند کوئری‌ها فقط با اینترفیس `ICacheableQuery`)
+- ✅ **OTP Authentication** (ورود و ثبت‌نام با پیامک و رمز یک‌بارمصرف)
+- ✅ **Secure JWT Lifecycle** (چرخش ایمن Refresh Token و بررسی کلید حداقل ۲۵۶ بیتی)
+- ✅ **Ultra-Fast Token Blacklist** (میدل‌ویر رد توکن‌های باطل‌شده قبل از Authorization)
+- ✅ **Aurora.Cache** (پشتیبانی از `HybridCache` در .NET 9 با سیستم تگ‌گذاری)
+- ✅ **Aurora.Logger** (لاگ ساختاریافته Serilog با ردیابی خودکار Caller و سانسور کلمات حساس)
+- ✅ **Dual Pagination Engine** (صفحه‌بندی Offset سنتی + Keyset/Cursor برای داده‌های سنگین)
+- ✅ **Central Package Management (CPM)** (مدیریت متمرکز نسخه‌ها در `Directory.Packages.props`)
 
 ---
 
@@ -69,28 +78,65 @@ AuroraBase یک بویلرپلیت قابل توسعه برای پروژه‌ه�
 
 ```mermaid
 graph TD
-    Api[Api / Web Layer] --> Application[Application / CQRS + UseCases]
-    Application --> Core[Core / Domain]
-    Infrastructure[Infrastructure / Persistence + Services] --> Core
+    Api[Api / Web Layer] --> Application[Application / CQRS UseCases]
+    Application --> Core[Core / Domain Entities]
+    Infrastructure[Infrastructure / Persistence & DB] --> Application
+    Infrastructure --> Core
     Api --> Infrastructure
 
-    subgraph Modules
+    subgraph Independent Modules
       Cache[Aurora.Cache]
       Jwt[Aurora.Jwt]
-      Captcha[Aurora.Captcha]
       Logger[Aurora.Logger]
+      Captcha[Aurora.Captcha]
     end
 
-    Api -. uses .-> Modules
-    Infrastructure -. uses .-> Modules
+    Application -. uses .-> Cache
+    Application -. uses .-> Jwt
+    Api -. uses .-> Logger
+    Api -. uses .-> Jwt
 ```
 
-### نقش لایه‌ها
+> 📖 **مطالعه بیشتر:** [فصل ۲: انتزاع دیتابیس با IApplicationDbContext](https://rezakp3.github.io/AuroraBase/2-architecture/dbcontext-abstraction.html)
 
-- **Core**: Entityها، قراردادها، Domain Ruleها
-- **Application**: Command/Query/Handler، DTO، Validation
-- **Infrastructure**: EF Core، Repository، Migration، External Service
-- **Api**: Controller، Middleware، DI، Configuration
+---
+
+## 🔄 جریان پردازش درخواست (CQRS Request Flow)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Client
+    participant Controller as ApiController
+    participant MediatR as MediatR Pipeline
+    participant Cache as HybridCache
+    participant Handler as Query/Command Handler
+    participant DB as IApplicationDbContext
+
+    Client->>Controller: HTTP Request (JSON)
+    Controller->>MediatR: Send(Request)
+    
+    opt Is Cacheable Query?
+        MediatR->>Cache: Check CacheKey
+        alt Cache Hit
+            Cache-->>Controller: Return Cached DTO
+            Controller-->>Client: 200 OK (from Cache)
+        end
+    end
+
+    MediatR->>Handler: Handle(Request, CancellationToken)
+    Handler->>DB: LINQ Query (AsNoTracking) or SaveChangesAsync
+    DB-->>Handler: Entity / Projected DTO
+    
+    opt Has Cache Invalidation?
+        Handler->>Cache: RemoveByTagAsync(tag)
+    end
+
+    Handler-->>Controller: ApiResult<T>
+    Controller-->>Client: 200 / 201 / 400 / 404 Response
+```
+
+> 📖 **مطالعه بیشتر:** [فصل ۲: الگوی CQRS و چرخه حیات درخواست](https://rezakp3.github.io/AuroraBase/2-architecture/cqrs-mediatr.html)
 
 ---
 
@@ -98,16 +144,17 @@ graph TD
 
 ```text
 AuroraBase/
-├── Api/
-├── Application/
-├── Core/
-├── Infrastructure/
-├── Aurora.Cache/
-├── Aurora.Captcha/             # فعلاً در فلو عملیاتی استفاده نشده
-├── Aurora.ChacheSetting/
-├── Aurora.Jwt/
-├── Aurora.Logger/
-└── Utils/
+├── Api/                          # کنترلرها، میدل‌ویرها و تنظیمات استارتاپ
+├── Application/                  # لاجیک کسب‌وکار (CQRS Handlers، DTOs، Behaviors)
+├── Core/                         # انتیتی‌های دامنه و قراردادهای پایه
+├── Infrastructure/               # کانتکست EF Core، پیکربندی ایندکس‌ها، اینترسپتورها
+├── Aurora.Cache/                 # ماژول مستقل کش با HybridCache و سیستم Tag
+├── Aurora.Jwt/                   # مدیریت Access/Refresh Token و میدل‌ویر بلک‌لیست
+├── Aurora.Logger/                # لاگینگ ساختاریافته Serilog با ثبت خودکار Caller
+├── Aurora.Captcha/               # تولید کپچای امن و چندنخی با Random.Shared
+├── Utils/                        # هلپرهای عمومی رشته، تایپ و اکستنشن‌ها
+├── docs/                         # سورس کدهای کتابچه مستندات آنلاین (mdBook)
+└── Directory.Packages.props      # مدیریت متمرکز نسخه‌های تمام پکیج‌های NuGet
 ```
 
 ---
@@ -115,420 +162,138 @@ AuroraBase/
 ## 🚀 شروع سریع
 
 ### پیش‌نیازها
+- .NET SDK 9.0 (یا 8.0)
+- SQL Server (یا LocalDB / Docker)
+- Redis (اختیاری برای L2 Cache)
 
-- .NET SDK 8.0
-- SQL Server
-- EF CLI (اختیاری)
-  ```bash
-  dotnet tool install --global dotnet-ef
-  ```
-
-### 1) کلون پروژه
-
+### ۱) کلون و تنظیم کانکشن‌استرینگ
 ```bash
 git clone https://github.com/Rezakp3/AuroraBase.git
 cd AuroraBase
 ```
+کانکشن‌استرینگ را در `Api/appsettings.json` تنظیم کنید.
 
-### 2) تنظیمات
-
-فایل `Api/appsettings.json` را مقداردهی کنید:
-
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Server=YOUR_SERVER;Database=AuroraBaseDb;Trusted_Connection=True;TrustServerCertificate=True;"
-  },
-  "JwtSettings": {
-    "SecretKey": "YOUR_SUPER_SECRET_KEY_SHOULD_BE_LONG_RANDOM_AND_SECURE",
-    "Issuer": "AuroraBase",
-    "Audience": "AuroraBaseUsers",
-    "AccessTokenExpirationMinutes": 15,
-    "RefreshTokenExpirationDays": 7
-  },
-  "CacheSettings": {
-    "AbsoluteExpirationInMinutes": 60,
-    "SlidingExpirationInMinutes": 10
-  }
-}
-```
-
-### 3) اجرای Migration
-
+### ۲) اجرای Migration و اجرای پروژه
 ```bash
 dotnet ef database update --project Infrastructure --startup-project Api
-```
-
-### 4) اجرای API
-
-```bash
 cd Api
 dotnet run
 ```
+محیط Swagger در دسترس خواهد بود: `https://localhost:7001/swagger`
 
-Swagger:
-`https://localhost:7001/swagger`
-
----
-
-## ⚙️ پیکربندی کامل
-
-## ConnectionStrings
-- `DefaultConnection`: اتصال دیتابیس SQL Server
-
-## JwtSettings
-- `SecretKey`: کلید امضای JWT
-- `Issuer`: صادرکننده توکن
-- `Audience`: مخاطب توکن
-- `AccessTokenExpirationMinutes`: زمان انقضای access token
-- `RefreshTokenExpirationDays`: زمان انقضای refresh token
-
-## CacheSettings
-- `AbsoluteExpirationInMinutes`: انقضای مطلق
-- `SlidingExpirationInMinutes`: انقضای لغزشی
-
-## OTP Settings
-بسته به پیاده‌سازی داخلی پروژه، معمولاً شامل:
-- طول OTP
-- مدت اعتبار OTP
-- محدودیت تعداد تلاش
-- cooldown بین درخواست‌ها
-
-> اگر کلیدها را سفارشی تعریف کرده‌اید، همینجا مستندسازی کنید.
+> 📖 **راهنمای گام‌به‌گام نصب و استقرار:** [فصل ۱: راه‌اندازی اولیه و مایگریشن‌ها](https://rezakp3.github.io/AuroraBase/1-introduction/quickstart.html)
 
 ---
 
-## 🧩 راهنمای کامل ماژول‌ها و نحوه استفاده
+## 🧩 راهنمای ماژول‌ها و پیاده‌سازی‌ها
 
-## 1) Aurora.Cache — راهنمای کامل کشینگ
+### ۱) Aurora.Cache — کشینگ هوشمند و پایپ‌لاین MediatR
 
-### هدف
-کاهش فشار روی دیتابیس، کاهش latency و افزایش throughput.
-
-### سناریوهای مناسب کش
-- داده‌های خواندنی پرتکرار
-- تنظیمات سیستم
-- لیست‌های مرجع (Reference Data)
-- OTP/Session کوتاه‌مدت (در صورت طراحی)
-
-### الگوی کلیدی نام‌گذاری Key
-```
-{Module}:{Entity}:{Identifier}
-```
-مثال:
-- `User:Profile:123`
-- `Product:List:Page1:Size20`
-- `Otp:Login:+98912XXXXXXX`
-
-### الگوی پیشنهادی Cache-Aside
-1. ابتدا از کش بخوان
-2. اگر نبود، از دیتابیس بخوان
-3. نتیجه را در کش ذخیره کن
-4. در عملیات write/update کش را invalidate کن
-
-نمونه کد عمومی:
+دیگر نیازی به نوشتن دستی لاجیک کش داخل هندلرها نیست! فقط کافیست به کوئری خود اینترفیس `ICacheableQuery` بدهید:
 
 ```csharp
-public async Task<UserDto> GetUserProfileAsync(Guid userId)
+// فقط کلید و زمان انقضا را مشخص کنید
+public record GetUserRolesQuery(long UserId) : ICacheableQuery<List<RoleDto>>
 {
-    var cacheKey = $"User:Profile:{userId}";
-    var cached = await _cache.GetAsync<UserDto>(cacheKey);
-    if (cached is not null) return cached;
-
-    var user = await _userRepository.GetByIdAsync(userId);
-    var dto = _mapper.Map<UserDto>(user);
-
-    await _cache.SetAsync(cacheKey, dto, TimeSpan.FromMinutes(10));
-    return dto;
+    public string CacheKey => $"user:{UserId}:roles";
+    public TimeSpan? Expiration => TimeSpan.FromMinutes(15);
 }
 ```
+پایپ‌لاین MediatR قبل از اینکه کوئری به دیتابیس برسد، کش را بررسی کرده و در صورت وجود دیتا، پاسخ را بدون درگیر کردن دیتابیس برمی‌گرداند.
 
-### Invalidation Strategy
-- بعد از Update/Delete:
-  - کلید تک آیتم را حذف کن
-  - کلید لیست‌های وابسته را هم حذف کن
-
-```csharp
-await _cache.RemoveAsync($"User:Profile:{userId}");
-await _cache.RemoveByPrefixAsync("User:List:");
-```
-
-> اگر `RemoveByPrefix` ندارید، index key نگه دارید یا versioned key pattern استفاده کنید.
+> 📖 **مطالعه بیشتر:** [فصل ۴: معماری HybridCache و کش خودکار](https://rezakp3.github.io/AuroraBase/4-modules/cache.html)
 
 ---
 
-## 2) Blacklist Management — مدیریت بلک‌لیست
+### ۲) JWT Token Management — امنیت و بلک‌لیست
 
-> این بخش یک راهنمای اجرایی استاندارد است و با OTP/JWT شما سازگار است.
+در AuroraBase ابطال توکن‌ها (Logout) با سرعت در سطح رم چک می‌شود:
 
-### کاربرد بلک‌لیست
-- Logout امن (باطل‌سازی Access Token قبل از Expire)
-- مسدودسازی Refresh Token دزدیده‌شده
-- بلاک موقت کاربر/دستگاه/IP
-- جلوگیری از brute-force
-
-### الگوی پیشنهادی
-- هنگام logout:
-  - `jti` توکن access را در blacklist ذخیره کن تا زمان انقضای همان توکن
-- هنگام refresh:
-  - refresh token قبلی را revoke/blacklist کن
-  - refresh token جدید صادر کن (rotation)
-- در middleware احراز هویت:
-  - `jti` را از claim بخوان
-  - اگر blacklist بود → 401
-
-### ساختار داده پیشنهادی
-- `TokenBlacklist`
-  - `Jti`
-  - `UserId`
-  - `ExpiresAt`
-  - `Reason`
-  - `CreatedAt`
-
-### نمونه pseudocode
-```csharp
-var jti = token.Claims["jti"];
-if (await _blacklistService.IsBlacklistedAsync(jti))
-    return Unauthorized();
+```mermaid
+graph LR
+    Req[Incoming HTTP Request] --> Auth[UseAuthentication]
+    Auth --> Blacklist{JwtBlocklistMiddleware}
+    Blacklist -- Token Revoked? --> 401[401 Unauthorized]
+    Blacklist -- Token Valid --> Authorize[UseAuthorization]
+    Authorize --> Endpoint[Controller Action]
 ```
 
-### بهترین‌تمرین‌ها
-- blacklisting در کش سریع (Redis/Memory) + persistence اختیاری
-- TTL رکورد بلک‌لیست = زمان باقی‌مانده توکن
-- Rate limit روی endpointهای OTP/Refresh/Login
+- **بررسی قبل از مجوزدهی:** میدل‌ویر `JwtBlocklist` پیش از رسیدن به `UseAuthorization` توکن باطل‌شده را متوقف می‌کند.
+- **تولید ایمن رفرش توکن:** با استفاده از `RandomNumberGenerator` و کلید با طول حداقل ۲۵۶ بیت.
+
+> 📖 **مطالعه بیشتر:** [فصل ۳: چرخه توکن‌ها و میدل‌ویر بلک‌لیست](https://rezakp3.github.io/AuroraBase/3-security/token-blacklist.html)
 
 ---
 
-## 3) Pagination — راهنمای پیجینگ
+### ۳) Pagination — راهنمای پیجینگ دوگانه
 
-پروژه از دو نوع پشتیبانی می‌کند:
+- **Offset-Based:** برای جداول سبک با صفحه‌بندی مرسوم (`ApplyPageBasedPaginationAsync`)
+- **Keyset/Cursor-Based:** برای فیدهای داده‌ای سنگین و Infinite Scroll بدون افت کارایی دیتابیس (`ApplyCursorBasedPaginationAsync`)
 
-## A) Offset/Page-Based Pagination
-مناسب:
-- صفحه‌بندی ساده
-- دیتاست‌های متوسط
-- نیاز به jump به شماره صفحه خاص
-
-نمونه قرارداد:
-```http
-GET /api/products?page=1&pageSize=20
-```
-
-Response نمونه:
-```json
-{
-  "items": [],
-  "page": 1,
-  "pageSize": 20,
-  "totalCount": 1250,
-  "totalPages": 63
-}
-```
-
-## B) Cursor/Keyset Pagination
-مناسب:
-- دیتاست‌های حجیم
-- performance پایدار
-- infinite scroll
-
-نمونه قرارداد:
-```http
-GET /api/products?limit=20&cursor=eyJsYXN0SWQiOiIxMjMifQ==
-```
-
-Response نمونه:
-```json
-{
-  "items": [],
-  "nextCursor": "eyJsYXN0SWQiOiIxNDMifQ==",
-  "hasMore": true
-}
-```
-
-### نکات مهم Cursor
-- مرتب‌سازی باید deterministic باشد (مثلاً `CreatedAt DESC, Id DESC`)
-- cursor باید شامل آخرین sort keyها باشد
-- برای امنیت و عدم دستکاری، cursor را encode/sign کنید
+> 📖 **مقایسه عملکرد و پیاده‌سازی:** [فصل ۲: موتور پیجینگ و عملکرد O(1)](https://rezakp3.github.io/AuroraBase/2-architecture/pagination.html)
 
 ---
 
-## 4) Aurora.Jwt — مدیریت توکن
+### ۴) OTP Authentication Flow
 
-### کاربرد
-- صدور Access Token کوتاه‌عمر
-- صدور Refresh Token بلندعمر
-- اعتبارسنجی و استخراج claimها
-
-### فلو استاندارد
-1. کاربر OTP را تایید می‌کند
-2. سیستم Access + Refresh صادر می‌کند
-3. Access برای درخواست‌های API استفاده می‌شود
-4. پس از انقضا، Refresh برای دریافت Access جدید مصرف می‌شود
-5. در هر refresh، rotation انجام شود (امن‌تر)
-
-### Claimهای پیشنهادی
-- `sub`: user id
-- `jti`: token id
-- `role`
-- `permissions` (اختیاری)
-
----
-
-## 5) OTP Authentication Flow
+جریان ورود پیامکی امن با مکانیزم شمارش تلاش‌های ناموفق و انقضای موقت:
 
 ```mermaid
 sequenceDiagram
-    participant U as User
-    participant A as API
+    autonumber
+    actor User
+    participant API as AuthController
+    participant DB as Users Table
+    participant Cache as HybridCache
 
-    U->>A: Request OTP
-    A->>A: Generate OTP + save temporary + expiration
-    A-->>U: OTP request accepted
+    User->>API: 1. Request OTP (PhoneNumber)
+    API->>Cache: Save OTP with TTL (e.g. 2 mins)
+    API-->>User: OTP Sent via SMS
 
-    U->>A: Verify OTP
-    alt invalid or expired
-        A-->>U: Validation error
-    else valid
-        A-->>U: AccessToken + RefreshToken
+    User->>API: 2. Verify OTP (Phone + Code)
+    API->>Cache: Validate Code & Check Attempts
+    alt Valid Code
+        API->>DB: Get or Create User & Default Roles
+        API-->>User: Return AccessToken + RefreshToken
+    else Invalid / Expired
+        API-->>User: 400 Bad Request
     end
 ```
 
-### بهترین‌تمرین‌های OTP
-- OTP کوتاه‌عمر (مثلاً 2-5 دقیقه)
-- محدودیت تلاش ناموفق
-- cooldown بین درخواست OTP
-- invalidate OTP پس از مصرف موفق
-- log امنیتی برای درخواست/verify
+> 📖 **مطالعه بیشتر:** [فصل ۳: فلو ورود و اعتبارسنجی OTP](https://rezakp3.github.io/AuroraBase/3-security/otp-flow.html)
 
 ---
 
-## 6) Aurora.Logger — لاگینگ و مانیتورینگ
+### ۵) Aurora.Logger — لاگینگ ساختاریافته
 
-### هدف
-- trace درخواست‌ها
-- ثبت خطاها با context کافی
-- کمک به debugging در production
+- **ردیابی خودکار Caller:** با اتریبیوت‌های کامپایلری `[CallerFilePath]` و `[CallerLineNumber]` نام فایل و خط فراخوانی‌کننده لاگ به‌صورت خودکار ثبت می‌شود.
+- **سانسور خودکار داده‌های حساس:** عبارات حاوی `Password`، `Token`، `Otp` و `Secret` قبل از ثبت در Serilog سانسور می‌شوند.
 
-### پیشنهاد عملی
-- استفاده از CorrelationId در هر request
-- لاگ سطح‌بندی‌شده:
-  - `Information`: رویدادهای عمومی
-  - `Warning`: رفتار مشکوک/ریسکی
-  - `Error`: خطاهای قابل مدیریت
-  - `Critical`: خطاهای بحرانی
-- ثبت structured fields:
-  - `UserId`, `RequestPath`, `StatusCode`, `ElapsedMs`, `CorrelationId`
+> 📖 **مطالعه بیشتر:** [فصل ۴: ساختار لاگر و ماسک کردن داده‌ها](https://rezakp3.github.io/AuroraBase/4-modules/logger.html)
 
-نمونه:
+---
+
+### ۶) Query Extensions — جایگزین ریپازیتوری
+
+به جای ساخت کلاس‌های تکراری، از اکستنشن‌متدهای توسعه‌پذیر روی `DbSet` استفاده می‌کنیم:
+
 ```csharp
-_logger.LogInformation("OTP verified for user {UserId} with correlation {CorrelationId}", userId, correlationId);
+// خواندن تنظیمات strongly-typed با تبدیل خودکار
+var jwtSettings = await context.Settings.GetByGroupAsync<JwtSettings>("JwtSettings", ct);
 ```
+
+> 📖 **مطالعه بیشتر:** [فصل ۲: الگوی Query Extensions](https://rezakp3.github.io/AuroraBase/2-architecture/query-extensions.html)
 
 ---
 
-## 7) Aurora.Captcha — وضعیت فعلی
+## 🛠️ راهنمای توسعه: چطور یک فیچر جدید بسازیم؟
 
-- ماژول در پروژه وجود دارد ✅
-- در جریان فعلی عملیاتی استفاده نمی‌شود ℹ️
-- در صورت نیاز می‌توان برای endpointهای حساس (request-otp/login) فعال کرد
+برای یادگیری گام‌به‌گام پیاده‌سازی یک قابلیت جدید (مثلاً موجودیت `Product`) با استفاده از دستورات، کوئری‌ها، اعتبارسنجی و کش، راهنمای کامل زیر را مطالعه فرمایید:
 
----
-
-## 📡 نمونه قرارداد API
-
-> نمونه‌ها عمومی هستند؛ نام دقیق endpointها را مطابق Controllerهای پروژه تنظیم کنید.
-
-### Request OTP
-```http
-POST /api/auth/request-otp
-Content-Type: application/json
-```
-```json
-{
-  "phoneNumber": "09xxxxxxxxx"
-}
-```
-
-### Verify OTP
-```http
-POST /api/auth/verify-otp
-Content-Type: application/json
-```
-```json
-{
-  "phoneNumber": "09xxxxxxxxx",
-  "code": "123456"
-}
-```
-
-Response:
-```json
-{
-  "accessToken": "...",
-  "refreshToken": "...",
-  "expiresIn": 900
-}
-```
-
-### Refresh Token
-```http
-POST /api/auth/refresh
-```
-```json
-{
-  "refreshToken": "..."
-}
-```
-
-### Logout (Blacklist current token)
-```http
-POST /api/auth/logout
-Authorization: Bearer <access_token>
-```
-
----
-
-## ✅ بهترین‌تمرین‌ها
-
-- توکن‌ها را کوتاه‌عمر نگه دارید + refresh rotation
-- OTP را single-use و زمان‌دار نگه دارید
-- بر endpointهای auth، rate limiting بگذارید
-- کلیدهای حساس را در `Environment/Secret Manager` نگه دارید
-- لاگ‌های امنیتی را نگهداری و مانیتور کنید
-- برای cache keyها naming convention ثابت داشته باشید
-
----
-
-## 🤝 مشارکت
-
-1. Fork
-2. ساخت Branch:
-   ```bash
-   git checkout -b feature/your-feature
-   ```
-3. Commit:
-   ```bash
-   git commit -m "feat: add your feature"
-   ```
-4. Push:
-   ```bash
-   git push origin feature/your-feature
-   ```
-5. ایجاد Pull Request
-
----
-
-## 🗺️ Roadmap
-
-- [ ] Docker / Docker Compose
-- [ ] GitHub Actions CI
-- [ ] Unit + Integration Tests
-- [ ] OpenTelemetry / Metrics / Tracing
-- [ ] Advanced Security Hardening
+👉 **[آموزش قدم به قدم افزودن فیچر جدید در کتابچه مستندات](https://rezakp3.github.io/AuroraBase/6-guides/adding-new-feature.html)**
 
 ---
 
 ## 📜 License
 
-این پروژه تحت مجوز **MIT** منتشر شده است.  
-فایل [LICENSE](LICENSE) را مشاهده کنید.
+این پروژه تحت مجوز **MIT** منتشر شده است. فایل [LICENSE](LICENSE) را مشاهده کنید.
