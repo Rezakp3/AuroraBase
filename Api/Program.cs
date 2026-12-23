@@ -18,6 +18,7 @@ using System.Text;
 using Utils.Helpers;
 
 Log.Logger = new LoggerConfiguration()
+    .Enrich.FromLogContext()
     .WriteTo.Console()
     //.WriteTo.Seq("http://localhost:5341", apiKey: "NPtEAuuE6SpkH0u0kMw3")
     .CreateLogger();
@@ -122,22 +123,27 @@ var app = builder.Build();
 // ✅ Seed کردن داده‌ها در Startup
 await app.Services.SeedDatabaseAsync();
 
-app.UseSwagger();
-app.UseSwaggerUI();
-
-app.UseHttpsRedirection();
-
 app.UseExceptionHandler(new ExceptionHandlerOptions
 {
     // همیشه لاگ بزن (هیچوقت Suppress نکن)
     SuppressDiagnosticsCallback = context => false
 });
 
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+
+app.UseSwagger();
+app.UseSwaggerUI();
+
 app.UseCors("DevCorsPolicy");
 
 app.UseAuthentication();
-app.UseAuthorization();
 app.UseJwtBlocklist();
+app.UseAuthorization();
 app.MapControllers();
 
 app.Run();

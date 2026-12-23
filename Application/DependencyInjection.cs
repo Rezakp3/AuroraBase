@@ -2,6 +2,7 @@
 using Application.Common.Interfaces.Services;
 using Application.Common.Models;
 using Application.Services;
+using Mapster;
 using Microsoft.Extensions.DependencyInjection;
 using System.Globalization;
 using System.Reflection;
@@ -25,6 +26,9 @@ public static class DependencyInjection
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<IDeviceService, DeviceService>();
         services.AddScoped<IAuthService, AuthService>();
+
+        // Mapster Configuration
+        TypeAdapterConfig.GlobalSettings.Scan(assembly);
 
         // Resource Configuration
         InitializeResources();

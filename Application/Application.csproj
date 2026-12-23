@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -11,10 +11,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="BCrypt.Net-Core" Version="1.6.0" />
-    <PackageReference Include="MediatR" Version="13.1.0" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.8" />
-    <PackageReference Include="UAParser" Version="3.1.47" />
+    <PackageReference Include="BCrypt.Net-Core" />
+    <PackageReference Include="MediatR" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="UAParser" />
   </ItemGroup>
 
   <ItemGroup>
@@ -24,7 +24,7 @@
     <ProjectReference Include="..\Core\Core.csproj" />
   </ItemGroup>
 
-  <!-- ✅ اضافه کنید: EmbeddedResource برای فایل‌های .resx -->
+  <!-- ? ????? ????: EmbeddedResource ???? ???????? .resx -->
   <ItemGroup>
     <EmbeddedResource Update="Resources\**\*.resx">
       <Generator>ResXFileCodeGenerator</Generator>

@@ -27,7 +27,6 @@ public static class DependencyInjection
             options.UseSqlServer(
                 configuration.GetConnectionString("DefaultConnection"),
                 b => b.MigrationsAssembly(typeof(MyContext).Assembly.FullName))
-                .EnableSensitiveDataLogging() // اختیاری: برای دیدن مقادیر پارامترها
                 .LogTo(message => Debug.WriteLine(message), LogLevel.Information);
 
             // ✅ اضافه کردن Interceptor

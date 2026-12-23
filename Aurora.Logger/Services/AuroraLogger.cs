@@ -63,42 +63,42 @@ public class AuroraLogger(
     }
 
     // --- متدهای جنریک با مدل اختیاری ---
-    public void LogTrace<TLogModel>(string message, TLogModel log = default)
-        => LogInternal(LogLevel.Trace, message, log);
+    public void LogTrace<TLogModel>(string message, TLogModel log = default, [CallerFilePath] string filePath = "", [CallerLineNumber] int lineNumber = 0, [CallerMemberName] string memberName = "")
+        => LogInternal(LogLevel.Trace, message, log, filePath: filePath, lineNumber: lineNumber, memberName: memberName);
 
-    public void LogDebug<TLogModel>(string message, TLogModel log = default)
-        => LogInternal(LogLevel.Debug, message, log);
+    public void LogDebug<TLogModel>(string message, TLogModel log = default, [CallerFilePath] string filePath = "", [CallerLineNumber] int lineNumber = 0, [CallerMemberName] string memberName = "")
+        => LogInternal(LogLevel.Debug, message, log, filePath: filePath, lineNumber: lineNumber, memberName: memberName);
 
-    public void LogInfo<TLogModel>(string message, TLogModel log = default)
-        => LogInternal(LogLevel.Information, message, log);
+    public void LogInfo<TLogModel>(string message, TLogModel log = default, [CallerFilePath] string filePath = "", [CallerLineNumber] int lineNumber = 0, [CallerMemberName] string memberName = "")
+        => LogInternal(LogLevel.Information, message, log, filePath: filePath, lineNumber: lineNumber, memberName: memberName);
 
-    public void LogWarning<TLogModel>(string message, TLogModel log = default)
-        => LogInternal(LogLevel.Warning, message, log);
+    public void LogWarning<TLogModel>(string message, TLogModel log = default, [CallerFilePath] string filePath = "", [CallerLineNumber] int lineNumber = 0, [CallerMemberName] string memberName = "")
+        => LogInternal(LogLevel.Warning, message, log, filePath: filePath, lineNumber: lineNumber, memberName: memberName);
 
-    public void LogError<TLogModel>(string message, TLogModel log = default, Exception exception = null)
-        => LogInternal(LogLevel.Error, message, log, exception);
+    public void LogError<TLogModel>(string message, TLogModel log = default, Exception exception = null, [CallerFilePath] string filePath = "", [CallerLineNumber] int lineNumber = 0, [CallerMemberName] string memberName = "")
+        => LogInternal(LogLevel.Error, message, log, exception, filePath, lineNumber, memberName);
 
-    public void LogCritical<TLogModel>(string message, TLogModel log = default, Exception exception = null)
-        => LogInternal(LogLevel.Critical, message, log, exception);
+    public void LogCritical<TLogModel>(string message, TLogModel log = default, Exception exception = null, [CallerFilePath] string filePath = "", [CallerLineNumber] int lineNumber = 0, [CallerMemberName] string memberName = "")
+        => LogInternal(LogLevel.Critical, message, log, exception, filePath, lineNumber, memberName);
 
     // --- متدهای Overload شده (فقط پیام/استثنا) ---
-    public void LogTrace(string message)
-        => LogInternal(LogLevel.Trace, message);
+    public void LogTrace(string message, [CallerFilePath] string filePath = "", [CallerLineNumber] int lineNumber = 0, [CallerMemberName] string memberName = "")
+        => LogInternal(LogLevel.Trace, message, filePath: filePath, lineNumber: lineNumber, memberName: memberName);
 
-    public void LogDebug(string message)
-        => LogInternal(LogLevel.Debug, message);
+    public void LogDebug(string message, [CallerFilePath] string filePath = "", [CallerLineNumber] int lineNumber = 0, [CallerMemberName] string memberName = "")
+        => LogInternal(LogLevel.Debug, message, filePath: filePath, lineNumber: lineNumber, memberName: memberName);
 
-    public void LogInfo(string message)
-        => LogInternal(LogLevel.Information, message);
+    public void LogInfo(string message, [CallerFilePath] string filePath = "", [CallerLineNumber] int lineNumber = 0, [CallerMemberName] string memberName = "")
+        => LogInternal(LogLevel.Information, message, filePath: filePath, lineNumber: lineNumber, memberName: memberName);
 
-    public void LogWarning(string message)
-        => LogInternal(LogLevel.Warning, message);
+    public void LogWarning(string message, [CallerFilePath] string filePath = "", [CallerLineNumber] int lineNumber = 0, [CallerMemberName] string memberName = "")
+        => LogInternal(LogLevel.Warning, message, filePath: filePath, lineNumber: lineNumber, memberName: memberName);
 
-    public void LogError(string message, Exception exception = null)
-        => LogInternal(LogLevel.Error, message, exception: exception);
+    public void LogError(string message, Exception exception = null, [CallerFilePath] string filePath = "", [CallerLineNumber] int lineNumber = 0, [CallerMemberName] string memberName = "")
+        => LogInternal(LogLevel.Error, message, exception: exception, filePath: filePath, lineNumber: lineNumber, memberName: memberName);
 
-    public void LogCritical(string message, Exception exception = null)
-        => LogInternal(LogLevel.Critical, message, exception: exception);
+    public void LogCritical(string message, Exception exception = null, [CallerFilePath] string filePath = "", [CallerLineNumber] int lineNumber = 0, [CallerMemberName] string memberName = "")
+        => LogInternal(LogLevel.Critical, message, exception: exception, filePath: filePath, lineNumber: lineNumber, memberName: memberName);
 
 
 }
